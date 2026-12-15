@@ -6,6 +6,7 @@ import {
   users,
 } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +15,14 @@ export const dynamic = "force-dynamic";
  * Soft-delete the signed-in account: mark deletedAt, drop sessions,
  * accounts, and push subscriptions. Hard purge is Phase 13 retention.
  */
-export async function POST() {
+export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "delete", session.user.id);
+  if (limited) return limited;
 
   const userId = session.user.id;
   const db = getDb();

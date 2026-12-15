@@ -7,6 +7,7 @@ import {
 } from "@stw/shared";
 import { applyOrbDelta, OrbError, roundOptions, rounds, swings } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "swing", session.user.id);
+  if (limited) return limited;
 
   const { id: roundId } = await ctx.params;
   const body = SwingInputSchema.safeParse(await req.json().catch(() => ({})));

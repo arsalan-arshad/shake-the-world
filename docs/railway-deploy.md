@@ -14,14 +14,25 @@ Image `redis:7-alpine` must expand the password via shell (literal `${REDIS_PASS
 sh -c 'exec redis-server --requirepass "$REDIS_PASSWORD" --appendonly yes --dir /data'
 ```
 
-## Domains (Arsalan / DNS — do not block app work)
+## Domains
 
-Target:
+Attached on Railway:
 
 - `stw.arsalandev.studio` → web
 - `ws.arsalandev.studio` → realtime
 
-When DNS is ready: attach custom domains on Railway service settings, set `AUTH_URL` / `NEXTAUTH_URL` / `PUBLIC_*` accordingly. Until then, use Railway-provided `*.up.railway.app` service domains.
+Health: `/api/health` (web), `/health` (realtime). See [release-checklist.md](./release-checklist.md) for secrets Arsalan still must set.
+
+### Schedule preset (worker)
+
+`SCHEDULE_PRESET` on the **worker** service:
+
+| Value | Behavior |
+| --- | --- |
+| `production` | UTC wall-clock day (vote → shake → reveal) |
+| `dev-fast` | ~12 minute compressed day (local / staging only) |
+
+**Production must use `production`.** A leftover `dev-fast` value will cycle rounds too fast for real players.
 
 ## Phase 1 env (web)
 

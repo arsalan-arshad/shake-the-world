@@ -6,7 +6,7 @@ Open-source web game + installable PWA. **MIT** licensed.
 
 ## Status
 
-**Phase 12 — Share cards, Serwist PWA, Web Push, Lite polish.** See [docs/share-cards-pwa.md](./docs/share-cards-pwa.md).
+**Phase 13 — Harden + release gate.** Security headers, write rate limits, admin flag toggles, CI, [release checklist](./docs/release-checklist.md).
 
 ## Monorepo
 

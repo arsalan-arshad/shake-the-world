@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { pushSubscriptions } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 
@@ -17,6 +18,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "push", session.user.id);
+  if (limited) return limited;
   if (!(await isFeatureEnabled("push", true))) {
     return Response.json({ error: "push_disabled" }, { status: 403 });
   }
@@ -56,6 +60,9 @@ export async function DELETE(req: Request) {
   if (!session?.user?.id) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "push", session.user.id);
+  if (limited) return limited;
 
   const url = new URL(req.url);
   const endpoint = url.searchParams.get("endpoint");

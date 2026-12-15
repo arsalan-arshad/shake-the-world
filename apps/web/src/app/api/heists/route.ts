@@ -16,6 +16,7 @@ import {
   users,
 } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { ensureActiveSeason } from "@/lib/season";
@@ -61,6 +62,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "heist", session.user.id);
+  if (limited) return limited;
   if (!(await isFeatureEnabled("heist"))) {
     return NextResponse.json({ error: "Heist disabled", code: "flag_off" }, { status: 403 });
   }
@@ -152,6 +156,9 @@ export async function PUT(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "heist", session.user.id);
+  if (limited) return limited;
   if (!(await isFeatureEnabled("heist"))) {
     return NextResponse.json({ error: "Heist disabled", code: "flag_off" }, { status: 403 });
   }

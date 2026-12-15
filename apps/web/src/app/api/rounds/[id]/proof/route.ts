@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { ProofSubmitSchema } from "@stw/shared";
 import { ProofError, submitProof } from "@/lib/proof-service";
 
@@ -13,6 +14,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "proof", session.user.id);
+  if (limited) return limited;
 
   const { id } = await ctx.params;
   const body = ProofSubmitSchema.safeParse(await req.json().catch(() => ({})));

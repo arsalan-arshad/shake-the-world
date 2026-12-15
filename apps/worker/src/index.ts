@@ -74,6 +74,8 @@ async function main() {
           service: "worker",
           redisOk,
           schedulePreset: preset,
+          /** production required for live days — see docs/release-checklist.md */
+          scheduleOk: preset === "production",
           queueDepth,
         }),
       );
