@@ -3,7 +3,6 @@
   width: 100%;
   height: 100%;
   min-height: inherit;
-  isolation: isolate;
 }
 
 .stage {
@@ -20,52 +19,61 @@
 }
 
 .hud {
-  position: absolute;
-  z-index: 2;
-  left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: clamp(0.75rem, 2vw, 1.25rem);
+  /* Fixed so chips sit above page scrim (planetLayer is z-index 0). */
+  position: fixed;
+  z-index: 20;
+  left: clamp(3.25rem, 6vw, 4.5rem);
+  bottom: clamp(0.85rem, 2.2vw, 1.35rem);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.45rem;
   align-items: center;
   pointer-events: auto;
+  max-width: calc(100% - 4rem);
 }
 
 .chip {
   appearance: none;
-  border: 1px solid color-mix(in oklab, var(--stw-foam) 22%, transparent);
-  background: color-mix(in oklab, #071018 72%, transparent);
-  color: color-mix(in oklab, var(--stw-foam) 88%, transparent);
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 42%, transparent);
+  background: color-mix(in oklab, #071018 88%, transparent);
+  color: var(--stw-foam);
   font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 650;
   letter-spacing: 0.02em;
-  padding: 0.35rem 0.65rem;
+  padding: 0.4rem 0.7rem;
   border-radius: 0.4rem;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+  backdrop-filter: blur(10px);
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background 140ms ease;
 }
 
 .chip:hover {
-  border-color: color-mix(in oklab, var(--stw-glow) 45%, transparent);
-  color: var(--stw-foam);
+  border-color: color-mix(in oklab, var(--stw-glow) 70%, transparent);
+  background: color-mix(in oklab, #0b1a2c 90%, transparent);
 }
 
 .chipActive {
-  border-color: color-mix(in oklab, var(--stw-fault) 70%, transparent);
+  border-color: color-mix(in oklab, var(--stw-fault) 85%, transparent);
   color: #fff;
-  background: color-mix(in oklab, var(--stw-fault) 28%, #071018);
+  background: color-mix(in oklab, var(--stw-fault) 38%, #071018);
 }
 
 .hint {
   margin: 0;
-  font-size: 0.7rem;
-  color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--stw-foam) 78%, transparent);
   padding-left: 0.25rem;
 }
 
 @media (max-width: 640px) {
+  .hud {
+    left: clamp(0.75rem, 2vw, 1.25rem);
+  }
+
   .hint {
     width: 100%;
     padding-left: 0;

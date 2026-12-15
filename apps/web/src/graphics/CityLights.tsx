@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import {
+  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -29,12 +30,12 @@ export function CityLights({ quality, paused, spinSelf = true }: Props) {
     const count = CITY_MARKERS.length;
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
-    const foam = new Color("#7ec8ff");
+    const foam = new Color("#ffd29a");
     const fault = new Color("#ff6b4a");
     const tmp = latLngToVector3(0, 0, 1.01);
 
     CITY_MARKERS.forEach((city, i) => {
-      latLngToVector3(city.lat, city.lng, 1.015, tmp);
+      latLngToVector3(city.lat, city.lng, 1.022, tmp);
       positions[i * 3] = tmp.x;
       positions[i * 3 + 1] = tmp.y;
       positions[i * 3 + 2] = tmp.z;
@@ -56,9 +57,11 @@ export function CityLights({ quality, paused, spinSelf = true }: Props) {
         size,
         vertexColors: true,
         transparent: true,
-        opacity: 0.95,
+        opacity: 1,
         depthWrite: false,
+        depthTest: true,
         sizeAttenuation: true,
+        blending: AdditiveBlending,
       }),
     [size],
   );

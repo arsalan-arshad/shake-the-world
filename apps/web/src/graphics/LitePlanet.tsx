@@ -111,9 +111,9 @@ export function LitePlanet({ paused, className }: Props) {
         const dy = y - cy;
         if (dx * dx + dy * dy > r * r * 0.92) return;
         const pulse = 0.55 + 0.45 * Math.sin(now / 400 + i);
-        ctx.fillStyle = `rgba(255,176,106,${pulse})`;
+        ctx.fillStyle = `rgba(255,210,154,${0.65 + 0.35 * pulse})`;
         ctx.beginPath();
-        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
         ctx.fill();
       });
 

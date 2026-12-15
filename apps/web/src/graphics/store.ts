@@ -16,11 +16,9 @@ type GraphicsState = {
   setMode: (mode: GraphicsMode) => void;
   setEpicenterSlug: (slug: string | null) => void;
   setTabVisible: (visible: boolean) => void;
-  /** Resolved render path after mode + WebGL capability. */
-  preferLite: (webglOk: boolean) => boolean;
 };
 
-export const useGraphicsStore = create<GraphicsState>((set, get) => ({
+export const useGraphicsStore = create<GraphicsState>((set) => ({
   quality: detectPreferredTier(),
   mode: "auto",
   epicenterSlug: null,
@@ -29,10 +27,4 @@ export const useGraphicsStore = create<GraphicsState>((set, get) => ({
   setMode: (mode) => set({ mode }),
   setEpicenterSlug: (epicenterSlug) => set({ epicenterSlug }),
   setTabVisible: (tabVisible) => set({ tabVisible }),
-  preferLite: (webglOk) => {
-    const { mode } = get();
-    if (mode === "lite") return true;
-    if (mode === "webgl") return !webglOk;
-    return !webglOk;
-  },
 }));
