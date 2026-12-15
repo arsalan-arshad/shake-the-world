@@ -35,3 +35,13 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Push:** VAPID (`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `NEXT_PUBLIC_VAPID_PUBLIC_KEY`). Worker fans out on shake start, reveal, new fame raid, and settle ghost warning (fame ≤ 0). Feature flag `push`.
 - **Settings:** localStorage `stw:settings` (sound, motion, forceLite, sharePrivate, notifications) + soft-delete `POST /api/me/delete`.
 - **Account delete:** soft-delete only (clear email/handle/sessions/push); hard purge deferred to Phase 13 retention.
+
+## Phase 13 — Harden + release gate (scoped)
+
+Full canvas Phase 13 (moderation queue, Sentry, load test, retention purge, legal pages) is **deferred**. This gate ships:
+
+- **Security headers** via `next.config` (HSTS, frame deny, nosniff, referrer, permissions, COOP). No strict CSP yet (Three.js / next/og friction).
+- **Rate limits:** Redis fixed-window (`CONFIG.rateLimit`) on write APIs; allow-through if Redis down.
+- **Feature flags:** admin home toggles all flags with audit log.
+- **CI:** `.github/workflows/ci.yml` — shared test, monorepo check, social-creds scan, web build.
+- **Release doc:** `docs/release-checklist.md` lists Arsalan secrets (`SCHEDULE_PRESET=production`, Google/Resend, VAPID).

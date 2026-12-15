@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { featureFlags, tasks } from "@stw/db";
 import { count, eq } from "drizzle-orm";
+import { toggleFeatureFlag } from "./flags/actions";
 import styles from "./admin.module.css";
 
 export default async function AdminHomePage() {
@@ -43,10 +44,22 @@ export default async function AdminHomePage() {
         </Link>
         <div className={styles.tile}>
           <h2>Feature flags</h2>
+          <p className={styles.who}>
+            Kill switches: raids, heist, fan wall, uploads, push
+          </p>
           <ul className={styles.list}>
             {flags.map((f) => (
               <li key={f.key}>
-                <code>{f.key}</code> — {f.enabled ? "on" : "off"}
+                <form action={toggleFeatureFlag}>
+                  <input type="hidden" name="key" value={f.key} />
+                  {f.enabled ? null : (
+                    <input type="hidden" name="enabled" value="on" />
+                  )}
+                  <code>{f.key}</code> — {f.enabled ? "on" : "off"}{" "}
+                  <button type="submit">
+                    {f.enabled ? "Turn off" : "Turn on"}
+                  </button>
+                </form>
               </li>
             ))}
           </ul>

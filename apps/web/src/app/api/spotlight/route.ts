@@ -9,6 +9,7 @@ import {
 } from "@stw/db";
 import { CONFIG, FanWallInputSchema } from "@stw/shared";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 
@@ -99,6 +100,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "spotlight", session.user.id);
+  if (limited) return limited;
   if (!(await isFeatureEnabled("fan_wall"))) {
     return NextResponse.json({ error: "Fan wall disabled", code: "flag_off" }, { status: 403 });
   }

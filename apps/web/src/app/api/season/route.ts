@@ -11,6 +11,7 @@ import {
   users,
 } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { ensureActiveSeason, getOpenFameRaid } from "@/lib/season";
 
@@ -141,6 +142,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "season", session.user.id);
+  if (limited) return limited;
 
   const body = SeasonJoinSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {

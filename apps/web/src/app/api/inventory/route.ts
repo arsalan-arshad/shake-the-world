@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { EquipItemSchema } from "@stw/shared";
 import { avatarItems, userItems } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export async function GET() {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
   const db = getDb();
   const rows = await db
     .select({
@@ -40,6 +42,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "inventory", session.user.id);
+  if (limited) return limited;
   const body = EquipItemSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });

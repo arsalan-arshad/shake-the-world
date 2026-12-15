@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { RelicSelectSchema, CONFIG } from "@stw/shared";
 import { relics } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export async function GET() {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
   const db = getDb();
   const rows = await db
     .select()
@@ -37,6 +39,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "relic", session.user.id);
+  if (limited) return limited;
   const body = RelicSelectSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid relic" }, { status: 400 });

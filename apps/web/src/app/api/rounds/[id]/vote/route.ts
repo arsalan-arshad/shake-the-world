@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { creditFameOnce, creditOrbsOnce, roundOptions, rounds, votes } from "@stw/db";
 import { CONFIG, VoteInputSchema } from "@stw/shared";
@@ -16,6 +17,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "vote", session.user.id);
+  if (limited) return limited;
 
   const { id: roundId } = await ctx.params;
   const body = VoteInputSchema.safeParse(await req.json().catch(() => ({})));

@@ -170,6 +170,17 @@ export const CONFIG = {
     /** Impact mix for raid tasks: I = 0.5·T + 0.3·D + 0.2·Q */
     impactWeights: { trend: 0.5, delta: 0.3, quality: 0.2 },
   },
+  /** Redis fixed-window rate limits for write APIs (Phase 13). */
+  rateLimit: {
+    windowMs: 60_000,
+    /** Default writes per window per identity. */
+    writeMax: 60,
+    /** Tighter buckets for expensive / spammy actions. */
+    voteMax: 12,
+    proofMax: 20,
+    nominateMax: 8,
+    deleteMax: 5,
+  },
   ports: {
     web: 3000,
     realtime: 4001,

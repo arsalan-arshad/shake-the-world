@@ -12,6 +12,7 @@ import {
   realWorldTargets,
 } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import {
   getUserTeam,
@@ -27,6 +28,9 @@ export async function POST(req: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "nominate", session.user.id);
+  if (limited) return limited;
 
   if (!(await isRealWorldRaidEnabled())) {
     return NextResponse.json(

@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { CONFIG } from "@stw/shared";
 import { raidActions, raids } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { ensureActiveSeason, getOpenFameRaid } from "@/lib/season";
 
@@ -53,11 +54,14 @@ export async function GET() {
 }
 
 /** Open a new in-game fame raid if none is active (auth required). */
-export async function POST() {
+export async function POST(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "raid", session.user.id);
+  if (limited) return limited;
 
   const db = getDb();
   const season = await ensureActiveSeason();

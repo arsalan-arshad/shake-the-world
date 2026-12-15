@@ -1,0 +1,66 @@
+# Release checklist (Phase 13 gate)
+
+Live targets (already attached on Railway):
+
+| Surface | URL |
+| --- | --- |
+| Web | https://stw.arsalandev.studio |
+| Realtime | https://ws.arsalandev.studio |
+| Web health | https://stw.arsalandev.studio/api/health |
+| Realtime health | https://ws.arsalandev.studio/health |
+| Railway project | https://railway.com/project/463856f9-7be0-4fbf-81ff-87cbff86522b |
+
+## Must set before calling production “live”
+
+### Worker — schedule clock
+
+| Var | Service | Required value |
+| --- | --- | --- |
+| `SCHEDULE_PRESET` | **worker** | `production` |
+
+**Currently `dev-fast` on Railway worker.** Leave `dev-fast` only for intentional compressed-day testing. Production days use UTC wall-clock in `CONFIG.schedule.production`.
+
+### Auth (web) — sign-in will stay limited until set
+
+| Var | Service | Notes |
+| --- | --- | --- |
+| `AUTH_GOOGLE_ID` | web | Google OAuth client id |
+| `AUTH_GOOGLE_SECRET` | web | Google OAuth client secret |
+| `AUTH_RESEND_KEY` | web | Resend API key for magic link |
+| `AUTH_EMAIL_FROM` | web | Already set (`noreply@stw.arsalandev.studio`) — verify domain in Resend |
+
+`AUTH_SECRET` / `NEXTAUTH_SECRET` / `AUTH_URL` are already set.
+
+### Web Push (optional until you want notifications)
+
+| Var | Service | Notes |
+| --- | --- | --- |
+| `VAPID_PUBLIC_KEY` | web + worker | `npx web-push generate-vapid-keys` |
+| `VAPID_PRIVATE_KEY` | worker (and web if send-from-web) | Keep private |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Same as public key (client subscribe) |
+| `VAPID_SUBJECT` | worker | Optional `mailto:…` |
+
+### Already wired
+
+- Domains: `stw.arsalandev.studio` → web, `ws.arsalandev.studio` → realtime
+- `DATABASE_URL`, `REDIS_URL` on web/worker/realtime
+- `NEXT_PUBLIC_REALTIME_URL=https://ws.arsalandev.studio`
+- `ADMIN_BOOTSTRAP_EMAIL` on web
+- Feature-flag kill switches in `/admin` (`raids.real_world`, `heist`, `fan_wall`, `uploads`, `push`)
+
+## Pre-flight probes
+
+```bash
+curl -sS https://stw.arsalandev.studio/api/health
+curl -sS https://ws.arsalandev.studio/health
+curl -sSI https://stw.arsalandev.studio/ | rg -i 'x-frame-options|strict-transport|x-content-type'
+curl -sS -o /dev/null -w '%{http_code}\n' https://stw.arsalandev.studio/settings
+curl -sS -o /dev/null -w '%{http_code}\n' https://stw.arsalandev.studio/api/og/shake
+```
+
+## Harden shipped in this gate
+
+- Security headers on all web responses
+- Redis fixed-window rate limits on write APIs (`CONFIG.rateLimit`)
+- Admin feature-flag toggles + audit log
+- Minimal GitHub Actions CI (shared tests, `pnpm check`, social-creds scan, web build)

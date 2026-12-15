@@ -15,6 +15,7 @@ import {
   seasonMemberships,
 } from "@stw/db";
 import { auth } from "@/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const limited = await enforceRateLimit(req, "raid", session.user.id);
+  if (limited) return limited;
 
   const { id: raidId } = await ctx.params;
   const body = RaidActSchema.safeParse(await req.json().catch(() => ({})));
