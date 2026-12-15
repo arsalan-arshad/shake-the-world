@@ -21,27 +21,31 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/spotlight",
     "/season",
     "/raid",
+    "/boss",
+    "/inventory",
   ] as const;
+
+  const daily = new Set([
+    "",
+    "/reveal",
+    "/spotlight",
+    "/season",
+    "/raid",
+    "/boss",
+  ]);
+  const high = new Set([
+    "/reveal",
+    "/spotlight",
+    "/season",
+    "/raid",
+    "/boss",
+    "/inventory",
+  ]);
 
   return paths.map((path) => ({
     url: `${base}${path || "/"}`,
     lastModified,
-    changeFrequency:
-      path === "" ||
-      path === "/reveal" ||
-      path === "/spotlight" ||
-      path === "/season" ||
-      path === "/raid"
-        ? "daily"
-        : "weekly",
-    priority:
-      path === ""
-        ? 1
-        : path === "/reveal" ||
-            path === "/spotlight" ||
-            path === "/season" ||
-            path === "/raid"
-          ? 0.9
-          : 0.7,
+    changeFrequency: daily.has(path) ? "daily" : "weekly",
+    priority: path === "" ? 1 : high.has(path) ? 0.9 : 0.7,
   }));
 }

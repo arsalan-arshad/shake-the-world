@@ -22,6 +22,8 @@ uniform vec3 uIce;
 uniform vec3 uNight;
 uniform vec3 uFault;
 uniform vec3 uLightDir;
+uniform float uSlopMask;
+uniform float uSkinMode; /* 0 default, 1 potato, 2 pink_sky, 3 hats */
 
 varying vec3 vNormal;
 varying vec3 vWorldPos;
@@ -67,9 +69,22 @@ void main() {
   float iceMask = smoothstep(0.72, 0.92, abs(n.y)) * (0.55 + 0.45 * fbm(sp * 3.0));
   float coast = smoothstep(0.48, 0.55, landMask) * (1.0 - smoothstep(0.55, 0.62, landMask));
 
-  vec3 albedo = mix(uOcean, uLand, landMask);
+  vec3 landCol = uLand;
+  vec3 oceanCol = uOcean;
+  /* Skin swaps via uniforms only — no textures. */
+  if (uSkinMode > 0.5 && uSkinMode < 1.5) {
+    landCol = mix(uLand, vec3(0.72, 0.58, 0.28), 0.85); /* potato */
+  } else if (uSkinMode > 1.5 && uSkinMode < 2.5) {
+    oceanCol = mix(uOcean, vec3(0.55, 0.22, 0.42), 0.55); /* pink sky bleed */
+  }
+
+  vec3 albedo = mix(oceanCol, landCol, landMask);
   albedo = mix(albedo, uIce, iceMask);
   albedo = mix(albedo, uFault * 0.55 + albedo * 0.45, coast * 0.35);
+
+  /* Slop glitch mask — darkens / posterizes bands. */
+  float slopBand = step(0.55, fract(lat * 3.0 + lon + uTime * 0.02));
+  albedo = mix(albedo, albedo * vec3(0.25, 0.22, 0.35), uSlopMask * slopBand);
 
   float ndl = max(dot(n, light), 0.0);
   float night = 1.0 - smoothstep(0.0, 0.35, ndl);
@@ -78,9 +93,16 @@ void main() {
   vec3 lit = albedo * (0.12 + 0.88 * ndl);
   lit += uNight * cityGlow * 0.55;
   lit += uFault * coast * night * 0.12;
+  if (uSkinMode > 2.5) {
+    /* hats cue: warm rim flecks (instanced hats are separate) */
+    lit += vec3(0.9, 0.7, 0.35) * landMask * night * 0.08;
+  }
 
   float fresnel = pow(1.0 - max(dot(n, normalize(-vWorldPos)), 0.0), 3.0);
-  lit += vec3(0.35, 0.55, 0.85) * fresnel * 0.22;
+  vec3 fresCol = uSkinMode > 1.5 && uSkinMode < 2.5
+    ? vec3(0.95, 0.45, 0.7)
+    : vec3(0.35, 0.55, 0.85);
+  lit += fresCol * fresnel * 0.22;
 
   gl_FragColor = vec4(lit, 1.0);
 }
@@ -98,6 +120,8 @@ export function createPlanetMaterial() {
       uNight: { value: new Color("#ffb06a") },
       uFault: { value: new Color("#ff6b4a") },
       uLightDir: { value: [0.55, 0.35, 0.75] },
+      uSlopMask: { value: 0 },
+      uSkinMode: { value: 0 },
     },
   });
 }

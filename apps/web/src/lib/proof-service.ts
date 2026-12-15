@@ -224,9 +224,14 @@ export async function submitProof(opts: {
     })
     .returning();
 
+  const { applySlopOrbPenalty } = await import("@/lib/slop");
+  const orbDelta = await applySlopOrbPenalty(
+    opts.userId,
+    CONFIG.orbs.proofReward,
+  );
   await creditOrbsOnce(db, {
     userId: opts.userId,
-    delta: CONFIG.orbs.proofReward,
+    delta: orbDelta,
     reason: "proof",
     refType: "round",
     refId: opts.roundId,

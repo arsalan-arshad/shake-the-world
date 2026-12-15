@@ -21,6 +21,10 @@ export function WorldView() {
   const tabVisible = useGraphicsStore((s) => s.tabVisible);
   const setTabVisible = useGraphicsStore((s) => s.setTabVisible);
   const setEpicenterSlug = useGraphicsStore((s) => s.setEpicenterSlug);
+  const setSlopMask = useGraphicsStore((s) => s.setSlopMask);
+  const setSkinKey = useGraphicsStore((s) => s.setSkinKey);
+  const setBossHpRatio = useGraphicsStore((s) => s.setBossHpRatio);
+  const setBossActive = useGraphicsStore((s) => s.setBossActive);
   const [webglOk, setWebglOk] = useState(true);
   const [mounted, setMounted] = useState(false);
 
@@ -28,6 +32,42 @@ export function WorldView() {
     setMounted(true);
     setWebglOk(detectWebGL());
   }, []);
+
+  // Phase 10: boss HP / slop / skin uniforms from APIs (no heavy assets)
+  useEffect(() => {
+    let cancelled = false;
+    async function pull() {
+      try {
+        const [bRes, dRes] = await Promise.all([
+          fetch("/api/boss"),
+          fetch("/api/dares"),
+        ]);
+        if (cancelled) return;
+        if (bRes.ok) {
+          const b = await bRes.json();
+          setSlopMask(Number(b.graphics?.slopMask ?? 0));
+          if (b.boss) {
+            setBossActive(b.boss.status === "active");
+            setBossHpRatio(Number(b.boss.hpRatio ?? 0));
+          } else {
+            setBossActive(false);
+          }
+        }
+        if (dRes.ok) {
+          const d = await dRes.json();
+          setSkinKey(String(d.activeSkin?.skinKey ?? "default"));
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    void pull();
+    const t = setInterval(() => void pull(), 20_000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, [setSlopMask, setSkinKey, setBossHpRatio, setBossActive]);
 
   // Phase 6: socket/API reveal → window event → epicenter focus stub
   useQuakeFx({ pollMs: 20_000 });

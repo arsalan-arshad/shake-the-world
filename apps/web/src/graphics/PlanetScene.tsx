@@ -5,6 +5,7 @@ import { OrbitControls, Stars } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
+import { AlgorithmBoss } from "./AlgorithmBoss";
 import { Atmosphere } from "./Atmosphere";
 import { CityLights } from "./CityLights";
 import { CITY_MARKERS } from "./cities";
@@ -72,6 +73,7 @@ function SceneContents({ quality, paused }: SceneProps) {
         speed={paused ? 0 : 0.4}
       />
       <RotatingWorld quality={quality} paused={paused} />
+      <AlgorithmBoss paused={paused} />
       <EpicenterFocus paused={paused} />
       <OrbitControls
         enablePan={false}

@@ -1,0 +1,63 @@
+.wrap {
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  max-width: 40rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+  background: linear-gradient(165deg, #10141a, #1a1614 70%);
+  color: #e8e4dc;
+}
+
+.kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+
+.title {
+  margin: 0;
+  font-family: "Iowan Old Style", Palatino, serif;
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+}
+
+.sub {
+  margin: 0;
+  opacity: 0.8;
+  max-width: 36ch;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.65rem 0;
+  border-top: 1px solid color-mix(in oklab, #e8e4dc 18%, transparent);
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid color-mix(in oklab, #e8e4dc 35%, transparent);
+  background: color-mix(in oklab, #e8e4dc 8%, transparent);
+  color: inherit;
+  padding: 0.45rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.muted {
+  opacity: 0.7;
+}
+
+.links {
+  display: flex;
+  gap: 1rem;
+}
+
+.links a {
+  color: inherit;
+  opacity: 0.75;
+}
