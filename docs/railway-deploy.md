@@ -10,8 +10,8 @@
 
 Target:
 
-- `shake.arsalandev.studio` → web
-- `ws.shake.arsalandev.studio` → realtime
+- `stw.arsalandev.studio` → web
+- `ws.arsalandev.studio` → realtime
 
 When DNS is ready: attach custom domains on Railway service settings, set `AUTH_URL` / `NEXTAUTH_URL` / `PUBLIC_*` accordingly. Until then, use Railway-provided `*.up.railway.app` service domains.
 

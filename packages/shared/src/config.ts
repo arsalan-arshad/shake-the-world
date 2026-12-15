@@ -50,8 +50,8 @@ export const CONFIG = {
     worker: 4002,
   },
   domains: {
-    web: "shake.arsalandev.studio",
-    ws: "ws.shake.arsalandev.studio",
+    web: "stw.arsalandev.studio",
+    ws: "ws.arsalandev.studio",
   },
 } as const;
 

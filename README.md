@@ -6,7 +6,7 @@ Open-source web game + installable PWA. **MIT** licensed.
 
 ## Status
 
-**Phase 2 — round engine.** BullMQ daily state machine + `/api/rounds/current` + vote API. Auth/admin from Phase 1.
+**Phase 4 — realtime.** Socket.io + Redis adapter, presence, 1 Hz `world:snapshot`, defend/support tap fan-out.
 
 ## Monorepo
 
@@ -29,9 +29,9 @@ pnpm --filter @stw/shared build
 pnpm dev                      # web :3000, realtime :4001, worker :4002
 ```
 
-Production targets Railway. Domains: [shake.arsalandev.studio](https://shake.arsalandev.studio) (web) and `ws.shake.arsalandev.studio` (realtime).
+Production targets Railway. Domains: [stw.arsalandev.studio](https://stw.arsalandev.studio) (web) and `ws.arsalandev.studio` (realtime).
 
-See [AGENTS.md](./AGENTS.md), [docs/round-engine.md](./docs/round-engine.md), and [docs/railway-deploy.md](./docs/railway-deploy.md).
+See [AGENTS.md](./AGENTS.md), [docs/round-engine.md](./docs/round-engine.md), [docs/realtime.md](./docs/realtime.md), and [docs/railway-deploy.md](./docs/railway-deploy.md).
 
 ## License
 

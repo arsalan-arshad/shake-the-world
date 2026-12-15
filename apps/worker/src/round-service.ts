@@ -10,6 +10,7 @@ import {
 } from "@stw/db";
 import {
   CONFIG,
+  STW_EVENTS_CHANNEL,
   buildTimeline,
   canTransition,
   computeMagnitude,
@@ -17,10 +18,36 @@ import {
   roundJobId,
   type RoundStatus,
   type RoundTimeline,
+  type StwBusEvent,
 } from "@stw/shared";
 import { getDb } from "./db.js";
 import type { Queue } from "bullmq";
 import type { RoundJob } from "./queues.js";
+import { createRedisConnection } from "./redis.js";
+
+let busRedis: ReturnType<typeof createRedisConnection> | null = null;
+
+function getBusRedis() {
+  if (!process.env.REDIS_URL) return null;
+  if (!busRedis) busRedis = createRedisConnection();
+  return busRedis;
+}
+
+async function publishRoundStatus(round: {
+  id: string;
+  status: string;
+  dayKey: string;
+}) {
+  const redis = getBusRedis();
+  if (!redis) return;
+  const evt: StwBusEvent = {
+    type: "round.status",
+    roundId: round.id,
+    status: round.status,
+    dayKey: round.dayKey,
+  };
+  await redis.publish(STW_EVENTS_CHANNEL, JSON.stringify(evt));
+}
 
 function timelineForNewRound(dayKey?: string): RoundTimeline {
   const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
@@ -378,6 +405,12 @@ export async function applyTransition(
     const [again] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
     return { skipped: true as const, reason: "race", round: again! };
   }
+
+  await publishRoundStatus({
+    id: updated.id,
+    status: updated.status,
+    dayKey: updated.dayKey,
+  });
 
   return { skipped: false as const, round: updated, computeResult };
 }

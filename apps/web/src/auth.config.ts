@@ -18,7 +18,7 @@ if (process.env.AUTH_RESEND_KEY) {
   providers.push(
     Resend({
       apiKey: process.env.AUTH_RESEND_KEY,
-      from: process.env.AUTH_EMAIL_FROM ?? "noreply@shake.arsalandev.studio",
+      from: process.env.AUTH_EMAIL_FROM ?? "noreply@stw.arsalandev.studio",
     }),
   );
 }
