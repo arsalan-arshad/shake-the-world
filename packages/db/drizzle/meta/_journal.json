@@ -36,6 +36,13 @@
       "when": 1797383000000,
       "tag": "0004_phase10_boss_dares",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797384000000,
+      "tag": "0005_phase11_big_bang",
+      "breakpoints": true
     }
   ]
 }

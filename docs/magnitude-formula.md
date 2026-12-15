@@ -13,7 +13,7 @@ M = clamp(0.5 + 0.8·log10(P_eff) + 2.7·I + B, 1.0, 9.9)
 | `P_eff` | Trust-weighted effective participants (sum of proof `trustWeight`; late already half-weighted at submit) |
 | `I` | Real-world impact score in `[0, 1]` — normal tasks stay `0` until trend wiring; **raid tasks** use `0.5·T + 0.3·D + 0.2·Q` (Phase 9) |
 | `D` | Normalised follower delta for Unfollow Raid / Counter Shake (`|Δ| / delta_target`, capped at 1) |
-| `B` | Bonus (aftershocks, Mega Shake, etc.) |
+| `B` | Stress bonus — Mega Shake only (`computeStressBonus`); overtime +0.25 each, cap 3.0 |
 
 ## Anchors
 

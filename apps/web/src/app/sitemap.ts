@@ -23,6 +23,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/raid",
     "/boss",
     "/inventory",
+    "/big-bang",
+    "/relics",
+    "/season/archive",
   ] as const;
 
   const daily = new Set([
@@ -32,6 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/season",
     "/raid",
     "/boss",
+    "/big-bang",
   ]);
   const high = new Set([
     "/reveal",
@@ -40,6 +44,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/raid",
     "/boss",
     "/inventory",
+    "/big-bang",
+    "/relics",
+    "/season/archive",
   ]);
 
   return paths.map((path) => ({

@@ -76,6 +76,40 @@ export const CONFIG = {
   },
   seasons: {
     lengthDays: 28,
+    /** Orbs retained into the next season after Big Bang. */
+    orbCarryFraction: 0.25,
+  },
+  /** Day-28 Mega Shake + Big Bang (Phase 11). */
+  mega: {
+    /** Season day index (1-based) for Mega Shake. */
+    dayIndex: 28,
+    /** Magnitude that triggers planet explode + rollover. */
+    bigBangThreshold: 9.0,
+    /** B += this per failed Mega (overtime) attempt. */
+    overtimeBonusStep: 0.25,
+    /** Stress bonus B hard cap (GDD: total cap 3.0). */
+    bonusCap: 3.0,
+    /** Typical “full stress” example used in charts. */
+    chartFullStress: 1.5,
+    /** Fraction of mean season magnitude normalised into unreleased energy (0..chartFullStress). */
+    unreleasedEnergyScale: 0.15,
+  },
+  bigBang: {
+    /** Cinematic duration ms (skippable). */
+    durationMs: 20_000,
+    /** Low-tier shard count for performance. */
+    shardsLow: 24,
+    shardsMid: 48,
+    shardsHigh: 96,
+  },
+  relics: {
+    catalog: [
+      "fault-line-shard",
+      "core-ember",
+      "orbit-ring",
+      "tide-glass",
+      "signal-spike",
+    ] as const,
   },
   fame: {
     vote: 1,

@@ -45,6 +45,14 @@ import {
   maybeInjectWorldDare,
   settleDareForRound,
 } from "./boss.js";
+import {
+  bumpSeasonDayIndex,
+  ensureMegaTask,
+  getActiveSeasonRow,
+  megaStressBonusForSeason,
+  runSeasonRollover,
+  shouldScheduleMega,
+} from "./big-bang.js";
 
 let busRedis: ReturnType<typeof createRedisConnection> | null = null;
 
@@ -145,17 +153,40 @@ export async function createDailyRound(dayKey?: string) {
 
   await ensureDemoApprovedTasks();
 
-  const pool = await db
-    .select()
-    .from(tasks)
-    .where(and(eq(tasks.status, "approved"), eq(tasks.pool, "daily")))
-    .orderBy(sql`random()`)
-    .limit(CONFIG.rounds.optionsPerRound);
+  const season = await getOrCreateActiveSeason();
+  const mega = shouldScheduleMega(season);
 
-  if (pool.length < CONFIG.rounds.optionsPerRound) {
-    throw new Error(
-      `Need ${CONFIG.rounds.optionsPerRound} approved daily tasks; found ${pool.length}`,
+  let taskIds: string[];
+  if (mega) {
+    const megaTask = await ensureMegaTask();
+    // Mega Shake: single option (finale) — pad with daily fillers for vote UI
+    const fillers = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.status, "approved"), eq(tasks.pool, "daily")))
+      .orderBy(sql`random()`)
+      .limit(CONFIG.rounds.optionsPerRound - 1);
+    taskIds = [megaTask.id, ...fillers.map((t) => t.id)].slice(
+      0,
+      CONFIG.rounds.optionsPerRound,
     );
+    while (taskIds.length < CONFIG.rounds.optionsPerRound) {
+      taskIds.push(megaTask.id);
+    }
+  } else {
+    const pool = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.status, "approved"), eq(tasks.pool, "daily")))
+      .orderBy(sql`random()`)
+      .limit(CONFIG.rounds.optionsPerRound);
+
+    if (pool.length < CONFIG.rounds.optionsPerRound) {
+      throw new Error(
+        `Need ${CONFIG.rounds.optionsPerRound} approved daily tasks; found ${pool.length}`,
+      );
+    }
+    taskIds = pool.map((t) => t.id);
   }
 
   const [round] = await db
@@ -171,18 +202,17 @@ export async function createDailyRound(dayKey?: string) {
 
   if (!round) throw new Error("Failed to insert round");
 
-  const taskIds = pool.map((t) => t.id);
-  const season = await getOrCreateActiveSeason();
   await ensureWeeklyBoss();
 
-  const injected = await maybeInjectRealWorldRaid(round.id, season.id);
-  if (injected) {
-    // Replace the last daily option with the Unfollow Raid task.
-    taskIds[taskIds.length - 1] = injected.taskId;
-  } else {
-    const dare = await maybeInjectWorldDare(round.id);
-    if (dare) {
-      taskIds[taskIds.length - 1] = dare.taskId;
+  if (!mega) {
+    const injected = await maybeInjectRealWorldRaid(round.id, season.id);
+    if (injected) {
+      taskIds[taskIds.length - 1] = injected.taskId;
+    } else {
+      const dare = await maybeInjectWorldDare(round.id);
+      if (dare) {
+        taskIds[taskIds.length - 1] = dare.taskId;
+      }
     }
   }
 
@@ -194,7 +224,7 @@ export async function createDailyRound(dayKey?: string) {
     })),
   );
 
-  return { round, created: true as const, timeline };
+  return { round, created: true as const, timeline, mega };
 }
 
 export async function scheduleTransitionJobs(
@@ -286,10 +316,38 @@ async function runCompute(roundId: string) {
   const rw = await computeRealWorldImpact(roundId);
   const impact = rw.impact;
 
+  // Mega Shake stress bonus B when winning task is pool=mega
+  let bonus = 0;
+  const [roundRow] = await db
+    .select()
+    .from(rounds)
+    .where(eq(rounds.id, roundId))
+    .limit(1);
+  if (roundRow?.winningOptionId) {
+    const [opt] = await db
+      .select()
+      .from(roundOptions)
+      .where(eq(roundOptions.id, roundRow.winningOptionId))
+      .limit(1);
+    if (opt) {
+      const [task] = await db
+        .select()
+        .from(tasks)
+        .where(eq(tasks.id, opt.taskId))
+        .limit(1);
+      if (task?.pool === "mega") {
+        const season = await getActiveSeasonRow();
+        if (season) {
+          bonus = await megaStressBonusForSeason(season.id);
+        }
+      }
+    }
+  }
+
   const magnitude = computeMagnitude({
     pEff: Math.max(pEff, 0),
     impact,
-    bonus: 0,
+    bonus,
   });
 
   // Epicenter: city with most trust-weighted proofs (fallback null)
@@ -354,7 +412,15 @@ async function runCompute(roundId: string) {
   );
   await settleDareForRound(roundId);
 
-  return { magnitude, epicenterCityId, title, pEff, impact, realWorld: rw };
+  return {
+    magnitude,
+    epicenterCityId,
+    title,
+    pEff,
+    impact,
+    bonus,
+    realWorld: rw,
+  };
 }
 
 async function maybeScheduleAftershocks(roundId: string, magnitude: number) {
@@ -484,20 +550,48 @@ export async function applyTransition(
     await awardMainCharacter(updated.id);
     await openFameRaidIfNeeded();
     await settleExpiredFameRaids();
+
+    // Mega Shake finale → Big Bang rollover or overtime survive
+    const mag =
+      computeResult?.magnitude ??
+      updated.magnitude ??
+      (
+        await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1)
+      )[0]?.magnitude;
+    if (mag != null && (await roundWasMega(roundId))) {
+      await runSeasonRollover({ roundId, magnitude: mag });
+    }
+  }
+
+  if (to === "settled") {
+    await bumpSeasonDayIndex();
   }
 
   return { skipped: false as const, round: updated, computeResult };
 }
 
+async function roundWasMega(roundId: string): Promise<boolean> {
+  const db = getDb();
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!round?.winningOptionId) return false;
+  const [opt] = await db
+    .select()
+    .from(roundOptions)
+    .where(eq(roundOptions.id, round.winningOptionId))
+    .limit(1);
+  if (!opt) return false;
+  const [task] = await db
+    .select()
+    .from(tasks)
+    .where(eq(tasks.id, opt.taskId))
+    .limit(1);
+  return task?.pool === "mega";
+}
+
 async function getOrCreateActiveSeason() {
   const db = getDb();
-  const [active] = await db
-    .select()
-    .from(seasons)
-    .where(eq(seasons.status, "active"))
-    .orderBy(desc(seasons.number))
-    .limit(1);
-  if (active) return active;
+  const existing = await getActiveSeasonRow();
+  if (existing) return existing;
   const now = new Date();
   const ends = new Date(
     now.getTime() + CONFIG.seasons.lengthDays * 24 * 60 * 60_000,
@@ -510,6 +604,9 @@ async function getOrCreateActiveSeason() {
       startsAt: now,
       endsAt: ends,
       status: "active",
+      planetSeed: `s1-${now.toISOString().slice(0, 10)}`,
+      megaAttempts: 0,
+      dayIndex: 1,
     })
     .returning();
   return created!;

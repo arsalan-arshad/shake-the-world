@@ -148,16 +148,41 @@ export const dareGrants = pgTable(
   ],
 );
 
-export const relics = pgTable("relics", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  seasonId: uuid("season_id").references(() => seasons.id),
-  userId: text("user_id").references(() => users.id),
-  slug: text("slug").notNull(),
-  meta: text("meta"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const relics = pgTable(
+  "relics",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    /** Season that ended / produced the relic (archived season). */
+    seasonId: uuid("season_id").references(() => seasons.id),
+    userId: text("user_id").references(() => users.id),
+    slug: text("slug").notNull(),
+    meta: text("meta"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("relics_season_user_uidx").on(t.seasonId, t.userId)],
+);
+
+/** Idempotent season rollover ledger (re-run safe). */
+export const seasonRollovers = pgTable(
+  "season_rollovers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    fromSeasonId: uuid("from_season_id")
+      .notNull()
+      .references(() => seasons.id),
+    toSeasonId: uuid("to_season_id").references(() => seasons.id),
+    roundId: uuid("round_id"),
+    magnitude: doublePrecision("magnitude").notNull(),
+    bigBang: boolean("big_bang").notNull().default(false),
+    planetSeed: text("planet_seed"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("season_rollovers_from_uidx").on(t.fromSeasonId)],
+);
 
 export const friends = pgTable("friends", {
   id: uuid("id").defaultRandom().primaryKey(),

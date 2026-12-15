@@ -1,0 +1,102 @@
+.wrap {
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  max-width: 42rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 180, 80, 0.18), transparent 50%),
+    radial-gradient(ellipse at 80% 40%, rgba(120, 40, 20, 0.25), transparent 45%),
+    linear-gradient(175deg, #0a0806 0%, #141018 55%, #1a100c 100%);
+  color: #f0e6d8;
+}
+
+.kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+
+.title {
+  margin: 0;
+  font-family: "Iowan Old Style", Palatino, serif;
+  font-size: clamp(2rem, 6vw, 2.9rem);
+}
+
+.sub {
+  margin: 0;
+  opacity: 0.8;
+  max-width: 38ch;
+  line-height: 1.45;
+}
+
+.stage {
+  position: relative;
+  height: 220px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, #f0e6d8 20%, transparent);
+  background: #050508;
+}
+
+.planet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a8f6a, #0a2a4a 70%);
+  transition: transform 0.2s linear, opacity 0.3s ease;
+}
+
+.shard {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #e8b44a;
+  opacity: 0.85;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff8e8;
+  pointer-events: none;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid color-mix(in oklab, #f0e6d8 35%, transparent);
+  background: color-mix(in oklab, #f0e6d8 10%, transparent);
+  color: inherit;
+  padding: 0.55rem 0.95rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.muted {
+  opacity: 0.7;
+  font-size: 0.9rem;
+}
+
+.links {
+  display: flex;
+  gap: 1rem;
+}
+
+.links a {
+  color: inherit;
+  opacity: 0.75;
+}
