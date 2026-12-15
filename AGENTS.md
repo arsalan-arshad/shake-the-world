@@ -9,7 +9,7 @@ Open-source web game + PWA. Daily global vote → Shake Hour on real social apps
 ```text
 apps/web        Next.js App Router (UI, REST, Auth.js, admin)
 apps/realtime   Socket.io + Redis adapter
-apps/worker     BullMQ jobs (rounds, magnitude, seasons)
+apps/worker     BullMQ round engine (state machine, schedule, magnitude stub)
 packages/db     Drizzle schema + migrations
 packages/shared zod, CONFIG, magnitude, round state machine
 ```

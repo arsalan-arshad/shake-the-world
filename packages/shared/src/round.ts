@@ -26,3 +26,16 @@ export const ROUND_TRANSITIONS: Record<RoundStatus, readonly RoundStatus[]> = {
   aftershocks: ["settled"],
   settled: [],
 };
+
+export function canTransition(from: RoundStatus, to: RoundStatus): boolean {
+  return (ROUND_TRANSITIONS[from] as readonly string[]).includes(to);
+}
+
+/** Idempotent BullMQ job id: `round:{id}:{transition}`. */
+export function roundJobId(roundId: string, transition: string): string {
+  return `round:${roundId}:${transition}`;
+}
+
+export const VoteInputSchema = z.object({
+  optionId: z.string().uuid(),
+});
