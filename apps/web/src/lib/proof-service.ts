@@ -7,6 +7,7 @@ import {
   type ProofSubmit,
 } from "@stw/shared";
 import {
+  creditFameOnce,
   creditOrbsOnce,
   featureFlags,
   participations,
@@ -16,6 +17,7 @@ import {
   tasks,
 } from "@stw/db";
 import { getDb } from "@/lib/db";
+import { ensureActiveSeason } from "@/lib/season";
 
 export async function getActiveShakeRound(roundId?: string) {
   const db = getDb();
@@ -226,6 +228,16 @@ export async function submitProof(opts: {
     userId: opts.userId,
     delta: CONFIG.orbs.proofReward,
     reason: "proof",
+    refType: "round",
+    refId: opts.roundId,
+  });
+
+  const season = await ensureActiveSeason();
+  await creditFameOnce(db, {
+    userId: opts.userId,
+    delta: CONFIG.fame.proof,
+    reason: "proof",
+    seasonId: season.id,
     refType: "round",
     refId: opts.roundId,
   });
