@@ -18,7 +18,7 @@
     "@stw/shared": "workspace:*",
     "@types/three": "^0.187.0",
     "drizzle-orm": "^0.40.1",
-    "next": "15.2.4",
+    "next": "15.2.9",
     "next-auth": "5.0.0-beta.32",
     "postprocessing": "^6.39.6",
     "react": "^19.0.0",
@@ -34,7 +34,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "15.2.4",
+    "eslint-config-next": "15.2.9",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
