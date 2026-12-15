@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { useQuakeFx, useQuakeWindowEvent } from "@/lib/quake-fx";
+import { CITY_MARKERS } from "./cities";
 import { LitePlanet } from "./LitePlanet";
 import { QualityControls } from "./QualityControls";
 import { detectWebGL } from "./quality";
@@ -18,6 +20,7 @@ export function WorldView() {
   const mode = useGraphicsStore((s) => s.mode);
   const tabVisible = useGraphicsStore((s) => s.tabVisible);
   const setTabVisible = useGraphicsStore((s) => s.setTabVisible);
+  const setEpicenterSlug = useGraphicsStore((s) => s.setEpicenterSlug);
   const [webglOk, setWebglOk] = useState(true);
   const [mounted, setMounted] = useState(false);
 
@@ -25,6 +28,18 @@ export function WorldView() {
     setMounted(true);
     setWebglOk(detectWebGL());
   }, []);
+
+  // Phase 6: socket/API reveal → window event → epicenter focus stub
+  useQuakeFx({ pollMs: 20_000 });
+  useQuakeWindowEvent((fx) => {
+    const name = fx.epicenter.name?.toLowerCase() ?? "";
+    const hit = CITY_MARKERS.find(
+      (c) =>
+        c.name.toLowerCase() === name ||
+        (fx.epicenter.cityId && c.slug === fx.epicenter.cityId),
+    );
+    setEpicenterSlug(hit?.slug ?? null);
+  });
 
   useEffect(() => {
     const onVis = () => setTabVisible(document.visibilityState === "visible");

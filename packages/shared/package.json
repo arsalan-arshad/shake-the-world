@@ -18,12 +18,14 @@
     "check": "tsc -p tsconfig.json --noEmit",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "lint": "echo \"(shared) lint placeholder\"",
+    "test": "tsx src/magnitude.test.ts",
     "prepare": "pnpm run build"
   },
   "dependencies": {
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   }
 }

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   aftershocks,
+  cities,
   participations,
   proofs,
   roundOptions,
@@ -13,7 +14,9 @@ import {
   STW_EVENTS_CHANNEL,
   buildTimeline,
   canTransition,
+  buildQuakeFx,
   computeMagnitude,
+  quakeTitle,
   resolveSchedulePreset,
   roundJobId,
   type RoundStatus,
@@ -243,21 +246,22 @@ async function runCompute(roundId: string) {
     .from(proofs)
     .where(eq(proofs.roundId, roundId));
 
+  // trustWeight already includes late half-weight from proof submit
   const pEff =
-    proofRows.reduce((sum, p) => sum + (p.late ? p.trustWeight * 0.5 : p.trustWeight), 0) ||
-    parts.length;
+    proofRows.reduce((sum, p) => sum + p.trustWeight, 0) || parts.length;
   const impact = 0; // real-world impact filled in later phases
-  const magnitude = computeMagnitude({ pEff: Math.max(pEff, 0), impact, bonus: 0 });
+  const magnitude = computeMagnitude({
+    pEff: Math.max(pEff, 0),
+    impact,
+    bonus: 0,
+  });
 
   // Epicenter: city with most trust-weighted proofs (fallback null)
   const byCity = new Map<string, number>();
   for (const p of proofRows) {
     const part = parts.find((x) => x.userId === p.userId);
     if (!part?.cityId) continue;
-    byCity.set(
-      part.cityId,
-      (byCity.get(part.cityId) ?? 0) + (p.late ? p.trustWeight * 0.5 : p.trustWeight),
-    );
+    byCity.set(part.cityId, (byCity.get(part.cityId) ?? 0) + p.trustWeight);
   }
   let epicenterCityId: string | null = null;
   let best = -1;
@@ -268,7 +272,17 @@ async function runCompute(roundId: string) {
     }
   }
 
-  const title = `M${magnitude.toFixed(1)} Shake`;
+  let cityName: string | null = null;
+  if (epicenterCityId) {
+    const [city] = await db
+      .select()
+      .from(cities)
+      .where(eq(cities.id, epicenterCityId))
+      .limit(1);
+    cityName = city?.name ?? null;
+  }
+
+  const title = quakeTitle(magnitude, cityName);
 
   await db
     .update(rounds)
@@ -287,7 +301,7 @@ async function runCompute(roundId: string) {
     epicenterCityId,
   });
 
-  return { magnitude, epicenterCityId, title };
+  return { magnitude, epicenterCityId, title, pEff, impact };
 }
 
 async function maybeScheduleAftershocks(roundId: string, magnitude: number) {
@@ -412,5 +426,48 @@ export async function applyTransition(
     dayKey: updated.dayKey,
   });
 
+  if (to === "reveal") {
+    await publishQuakeReveal(updated.id);
+  }
+
   return { skipped: false as const, round: updated, computeResult };
+}
+
+async function publishQuakeReveal(roundId: string) {
+  const redis = getBusRedis();
+  if (!redis) return;
+  const db = getDb();
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!round?.magnitude) return;
+
+  const [shake] = await db
+    .select()
+    .from(shakes)
+    .where(eq(shakes.roundId, roundId))
+    .orderBy(desc(shakes.createdAt))
+    .limit(1);
+
+  let city: { name: string; lat: number; lng: number } | null = null;
+  if (round.epicenterCityId) {
+    const [c] = await db
+      .select()
+      .from(cities)
+      .where(eq(cities.id, round.epicenterCityId))
+      .limit(1);
+    if (c) city = { name: c.name, lat: c.lat, lng: c.lng };
+  }
+
+  const payload = buildQuakeFx({
+    roundId: round.id,
+    dayKey: round.dayKey,
+    magnitude: round.magnitude,
+    title: round.title ?? quakeTitle(round.magnitude, city?.name),
+    epicenterCityId: round.epicenterCityId,
+    pEff: shake?.pEff ?? 0,
+    impact: shake?.impact ?? 0,
+    city,
+  });
+
+  const evt: StwBusEvent = { type: "quake.reveal", payload };
+  await redis.publish(STW_EVENTS_CHANNEL, JSON.stringify(evt));
 }
