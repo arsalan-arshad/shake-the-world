@@ -1,12 +1,16 @@
 import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
 import {
   aftershocks,
+  applyFameDelta,
   applyOrbDelta,
   cities,
   participations,
   proofs,
+  raidActions,
+  raids,
   roundOptions,
   rounds,
+  seasons,
   shakes,
   spotlights,
   swings,
@@ -432,9 +436,127 @@ export async function applyTransition(
   if (to === "reveal") {
     await publishQuakeReveal(updated.id);
     await awardMainCharacter(updated.id);
+    await openFameRaidIfNeeded();
+    await settleExpiredFameRaids();
   }
 
   return { skipped: false as const, round: updated, computeResult };
+}
+
+async function getOrCreateActiveSeason() {
+  const db = getDb();
+  const [active] = await db
+    .select()
+    .from(seasons)
+    .where(eq(seasons.status, "active"))
+    .orderBy(desc(seasons.number))
+    .limit(1);
+  if (active) return active;
+  const now = new Date();
+  const ends = new Date(
+    now.getTime() + CONFIG.seasons.lengthDays * 24 * 60 * 60_000,
+  );
+  const [created] = await db
+    .insert(seasons)
+    .values({
+      number: 1,
+      name: "Season 1",
+      startsAt: now,
+      endsAt: ends,
+      status: "active",
+    })
+    .returning();
+  return created!;
+}
+
+async function openFameRaidIfNeeded() {
+  const db = getDb();
+  const season = await getOrCreateActiveSeason();
+  const now = new Date();
+  const [open] = await db
+    .select()
+    .from(raids)
+    .where(
+      and(
+        eq(raids.seasonId, season.id),
+        eq(raids.kind, "fame"),
+        eq(raids.status, "open"),
+        gt(raids.endsAt, now),
+      ),
+    )
+    .limit(1);
+  if (open) return;
+
+  const ends = new Date(now.getTime() + CONFIG.raids.durationMs);
+  await db.insert(raids).values({
+    seasonId: season.id,
+    kind: "fame",
+    status: "open",
+    startsAt: now,
+    endsAt: ends,
+  });
+}
+
+/** Settle expired in-game fame raids: higher meter wins team fame bonus. */
+async function settleExpiredFameRaids() {
+  const db = getDb();
+  const now = new Date();
+  const expired = await db
+    .select()
+    .from(raids)
+    .where(
+      and(
+        eq(raids.kind, "fame"),
+        eq(raids.status, "open"),
+        lte(raids.endsAt, now),
+      ),
+    );
+
+  for (const raid of expired) {
+    const meters = await db
+      .select({
+        kind: raidActions.kind,
+        power: sql<number>`coalesce(sum(${raidActions.power}), 0)::int`,
+      })
+      .from(raidActions)
+      .where(eq(raidActions.raidId, raid.id))
+      .groupBy(raidActions.kind);
+
+    const attack = Number(meters.find((m) => m.kind === "attack")?.power ?? 0);
+    const defend = Number(meters.find((m) => m.kind === "defend")?.power ?? 0);
+    const boost = Number(meters.find((m) => m.kind === "boost")?.power ?? 0);
+    const heroPower = defend + boost;
+    const winnerTeam =
+      attack === heroPower ? null : attack > heroPower ? "villain" : "hero";
+
+    await db
+      .update(raids)
+      .set({ status: "settled", winnerTeam })
+      .where(eq(raids.id, raid.id));
+
+    if (!winnerTeam || !raid.seasonId) continue;
+
+    const winners = await db
+      .select({ userId: raidActions.userId })
+      .from(raidActions)
+      .where(and(eq(raidActions.raidId, raid.id), eq(raidActions.team, winnerTeam)))
+      .groupBy(raidActions.userId);
+
+    for (const w of winners) {
+      try {
+        await applyFameDelta(db, {
+          userId: w.userId,
+          delta: CONFIG.fame.raidWinBonus,
+          reason: "raid_win",
+          seasonId: raid.seasonId,
+          refType: "raid",
+          refId: raid.id,
+        });
+      } catch (err) {
+        console.warn("[@stw/worker] raid win fame failed", err);
+      }
+    }
+  }
 }
 
 /** Pick Main Character for 24h spotlight (top swinger → task creator → first did-it). */
@@ -532,6 +654,20 @@ async function awardMainCharacter(roundId: string) {
     });
   } catch (err) {
     console.warn("[@stw/worker] mc orb bonus failed", err);
+  }
+
+  try {
+    const season = await getOrCreateActiveSeason();
+    await applyFameDelta(db, {
+      userId: mcUserId,
+      delta: CONFIG.fame.mcBonus,
+      reason: "mc_bonus",
+      seasonId: season.id,
+      refType: "round",
+      refId: roundId,
+    });
+  } catch (err) {
+    console.warn("[@stw/worker] mc fame bonus failed", err);
   }
 
   const redis = getBusRedis();

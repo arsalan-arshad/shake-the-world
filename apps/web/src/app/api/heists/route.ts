@@ -8,6 +8,7 @@ import {
   replayStarCatcher,
 } from "@stw/shared";
 import {
+  applyFameDelta,
   applyOrbDelta,
   heists,
   OrbError,
@@ -17,6 +18,7 @@ import {
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { ensureActiveSeason } from "@/lib/season";
 
 export const dynamic = "force-dynamic";
 
@@ -221,6 +223,16 @@ export async function PUT(req: Request) {
         userId: session.user.id,
         delta: CONFIG.orbs.heistWinBonus,
         reason: "heist_win",
+        refType: "heist",
+        refId: heist.id,
+      });
+
+      const season = await ensureActiveSeason();
+      await applyFameDelta(tx, {
+        userId: session.user.id,
+        delta: CONFIG.fame.heistWin,
+        reason: "heist_win",
+        seasonId: season.id,
         refType: "heist",
         refId: heist.id,
       });

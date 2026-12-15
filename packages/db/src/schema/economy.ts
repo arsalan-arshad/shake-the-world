@@ -87,6 +87,24 @@ export const raids = pgTable("raids", {
   status: text("status").notNull().default("scheduled"),
   startsAt: timestamp("starts_at", { withTimezone: true }),
   endsAt: timestamp("ends_at", { withTimezone: true }),
+  winnerTeam: text("winner_team"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+/** In-game Heroes vs Villains actions (attack / defend / boost). */
+export const raidActions = pgTable("raid_actions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  raidId: uuid("raid_id")
+    .notNull()
+    .references(() => raids.id, { onDelete: "cascade" }),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id),
+  team: text("team").notNull(),
+  kind: text("kind").notNull(),
+  power: integer("power").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

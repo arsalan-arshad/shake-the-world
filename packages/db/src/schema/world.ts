@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -34,18 +35,22 @@ export const seasons = pgTable("seasons", {
     .defaultNow(),
 });
 
-export const seasonMemberships = pgTable("season_memberships", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  seasonId: uuid("season_id")
-    .notNull()
-    .references(() => seasons.id, { onDelete: "cascade" }),
-  userId: text("user_id").notNull(),
-  team: text("team").notNull(), // hero | villain
-  fame: integer("fame").notNull().default(0),
-  joinedAt: timestamp("joined_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const seasonMemberships = pgTable(
+  "season_memberships",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    seasonId: uuid("season_id")
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    team: text("team").notNull(), // hero | villain
+    fame: integer("fame").notNull().default(0),
+    joinedAt: timestamp("joined_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("season_memberships_season_user_uidx").on(t.seasonId, t.userId)],
+);
 
 export const featureFlags = pgTable("feature_flags", {
   key: text("key").primaryKey(),

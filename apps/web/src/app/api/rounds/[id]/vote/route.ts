@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
-import { creditOrbsOnce, roundOptions, rounds, votes } from "@stw/db";
+import { creditFameOnce, creditOrbsOnce, roundOptions, rounds, votes } from "@stw/db";
 import { CONFIG, VoteInputSchema } from "@stw/shared";
+import { ensureActiveSeason } from "@/lib/season";
 
 export const dynamic = "force-dynamic";
 
@@ -65,10 +66,20 @@ export async function POST(
     throw err;
   }
 
-  const orbs = await creditOrbsOnce(getDb(), {
+  const orbs = await creditOrbsOnce(db, {
     userId: session.user.id,
     delta: CONFIG.orbs.voteReward,
     reason: "vote",
+    refType: "round",
+    refId: roundId,
+  });
+
+  const season = await ensureActiveSeason();
+  const fame = await creditFameOnce(db, {
+    userId: session.user.id,
+    delta: CONFIG.fame.vote,
+    reason: "vote",
+    seasonId: season.id,
     refType: "round",
     refId: roundId,
   });
@@ -79,5 +90,7 @@ export async function POST(
     optionId: option.id,
     orbsCredited: orbs.credited ? CONFIG.orbs.voteReward : 0,
     balance: orbs.balance,
+    fameCredited: fame.credited ? CONFIG.fame.vote : 0,
+    fame: fame.fame,
   });
 }

@@ -74,6 +74,26 @@ export const CONFIG = {
     /** Minimum catches to steal the spotlight. */
     winThreshold: 6,
   },
+  seasons: {
+    lengthDays: 28,
+  },
+  fame: {
+    vote: 1,
+    proof: 3,
+    mcBonus: 5,
+    heistWin: 8,
+    raidAct: 1,
+    raidWinBonus: 10,
+    /** Soft floor — Fade Away (later) uses 0. */
+    min: 0,
+  },
+  raids: {
+    /** In-game Heroes vs Villains window length. */
+    durationMs: 2 * 60 * 60_000,
+    actOrbCost: 1,
+    actPower: 1,
+    actsPerMinute: 20,
+  },
   ports: {
     web: 3000,
     realtime: 4001,

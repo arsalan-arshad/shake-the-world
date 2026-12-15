@@ -1,7 +1,7 @@
 import { and, eq, gte, sql } from "drizzle-orm";
-import type { OrbReason } from "@stw/shared";
+import type { FameReason, OrbReason } from "@stw/shared";
 import type { Db } from "./client";
-import { orbLedger, users } from "./schema";
+import { fameEvents, orbLedger, seasonMemberships, users } from "./schema";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type DbLike = Db | Tx;
@@ -115,5 +115,111 @@ export async function creditOrbsOnce(
     }
     const res = await applyOrbDelta(tx, opts);
     return { balance: res.balance, credited: true };
+  });
+}
+
+export class FameError extends Error {
+  constructor(
+    message: string,
+    readonly code: "not_found" | "conflict" = "conflict",
+  ) {
+    super(message);
+  }
+}
+
+/** Append fame_events + bump user.fame and optional season membership fame. */
+export async function applyFameDelta(
+  db: DbLike,
+  opts: {
+    userId: string;
+    delta: number;
+    reason: FameReason | string;
+    seasonId?: string | null;
+    refType?: string | null;
+    refId?: string | null;
+  },
+) {
+  if (opts.delta === 0) {
+    const [u] = await db
+      .select({ fame: users.fame })
+      .from(users)
+      .where(eq(users.id, opts.userId))
+      .limit(1);
+    if (!u) throw new FameError("User not found", "not_found");
+    return { fame: u.fame };
+  }
+
+  const [updated] = await db
+    .update(users)
+    .set({
+      fame: sql`greatest(0, ${users.fame} + ${opts.delta})`,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, opts.userId))
+    .returning({ fame: users.fame });
+  if (!updated) throw new FameError("User not found", "not_found");
+
+  await db.insert(fameEvents).values({
+    userId: opts.userId,
+    seasonId: opts.seasonId ?? null,
+    delta: opts.delta,
+    reason: opts.reason,
+    refType: opts.refType ?? null,
+    refId: opts.refId ?? null,
+  });
+
+  if (opts.seasonId) {
+    await db
+      .update(seasonMemberships)
+      .set({
+        fame: sql`greatest(0, ${seasonMemberships.fame} + ${opts.delta})`,
+      })
+      .where(
+        and(
+          eq(seasonMemberships.seasonId, opts.seasonId),
+          eq(seasonMemberships.userId, opts.userId),
+        ),
+      );
+  }
+
+  return { fame: updated.fame };
+}
+
+export async function creditFameOnce(
+  db: Db,
+  opts: {
+    userId: string;
+    delta: number;
+    reason: FameReason | string;
+    seasonId?: string | null;
+    refType: string;
+    refId: string;
+  },
+) {
+  if (opts.delta <= 0) return { fame: null as number | null, credited: false };
+
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: fameEvents.id })
+      .from(fameEvents)
+      .where(
+        and(
+          eq(fameEvents.userId, opts.userId),
+          eq(fameEvents.reason, opts.reason),
+          eq(fameEvents.refType, opts.refType),
+          eq(fameEvents.refId, opts.refId),
+        ),
+      )
+      .limit(1);
+    if (existing) {
+      const [u] = await tx
+        .select({ fame: users.fame })
+        .from(users)
+        .where(eq(users.id, opts.userId))
+        .limit(1);
+      return { fame: u?.fame ?? null, credited: false };
+    }
+    const res = await applyFameDelta(tx, opts);
+    return { fame: res.fame, credited: true };
   });
 }
