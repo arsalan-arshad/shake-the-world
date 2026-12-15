@@ -11,7 +11,19 @@ export {
   roundJobId,
   VoteInputSchema,
 } from "./round.js";
-export { MagnitudeInputSchema, computeMagnitude } from "./magnitude.js";
+export {
+  MagnitudeInputSchema,
+  type MagnitudeInput,
+  computeMagnitude,
+  intensityFromMagnitude,
+  type QuakeIntensity,
+  quakeTitle,
+  type QuakeFxPayload,
+  shakeAmpFromMagnitude,
+  durationMsFromMagnitude,
+  buildQuakeFx,
+  MAGNITUDE_TEST_VECTORS,
+} from "./magnitude.js";
 export {
   buildTimeline,
   productionTimeline,

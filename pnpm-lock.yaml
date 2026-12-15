@@ -175,6 +175,9 @@ importers:
         specifier: ^3.24.2
         version: 3.25.76
     devDependencies:
+      tsx:
+        specifier: ^4.19.3
+        version: 4.23.16
       typescript:
         specifier: ^5.8.2
         version: 5.9.3

@@ -10,8 +10,8 @@ Client-only world view under `apps/web/src/graphics`.
 - Quality tiers: `high` / `mid` / `low` (Zustand; auto-detect default)
 - Lite 2D canvas fallback when WebGL is missing or user picks Lite
 - Pauses / `frameloop="demand"` when `document.visibilityState !== "visible"`
-- `epicenterSlug` stub on the graphics store for Phase 6 camera focus
+- `epicenterSlug` on the graphics store — Phase 6 `stw:quake` window events map city name → slug
 
-## Out of scope here
+## Quake FX hook (Phase 6)
 
-Round engine, realtime presence, quake FX magnitude — later phases.
+`WorldView` listens via `useQuakeWindowEvent` (`apps/web/src/lib/quake-fx.ts`). Deep camera shake / bloom remains for later polish; payload contract is `QuakeFxPayload` in `@stw/shared`.

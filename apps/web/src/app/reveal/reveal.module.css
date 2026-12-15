@@ -1,0 +1,112 @@
+.wrap {
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 42rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.shake {
+  animation: stw-quake var(--stw-quake-ms, 2400ms) ease-out;
+}
+
+@keyframes stw-quake {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  12% {
+    transform: translate3d(
+      calc(var(--stw-amp, 0.4) * -10px),
+      calc(var(--stw-amp, 0.4) * 6px),
+      0
+    );
+  }
+  28% {
+    transform: translate3d(
+      calc(var(--stw-amp, 0.4) * 12px),
+      calc(var(--stw-amp, 0.4) * -8px),
+      0
+    );
+  }
+  45% {
+    transform: translate3d(
+      calc(var(--stw-amp, 0.4) * -7px),
+      calc(var(--stw-amp, 0.4) * 4px),
+      0
+    );
+  }
+  70% {
+    transform: translate3d(
+      calc(var(--stw-amp, 0.4) * 4px),
+      calc(var(--stw-amp, 0.4) * -2px),
+      0
+    );
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  letter-spacing: -0.03em;
+}
+
+.sub {
+  margin: 0;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--stw-foam) 72%, transparent);
+}
+
+.mag {
+  margin: 0;
+  font-size: clamp(3rem, 12vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--stw-fault);
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.95rem;
+  color: color-mix(in oklab, var(--stw-foam) 70%, transparent);
+}
+
+.badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--stw-fault) 80%, var(--stw-foam));
+}
+
+.waiting {
+  margin: 1rem 0 0;
+  color: color-mix(in oklab, var(--stw-foam) 65%, transparent);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.links a {
+  color: var(--stw-foam);
+  text-underline-offset: 0.2em;
+}

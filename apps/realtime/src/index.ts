@@ -89,6 +89,9 @@ async function main() {
       if (evt.type === "tap") {
         io.emit(SERVER_EVENTS.tapFanout, evt.payload);
       }
+      if (evt.type === "quake.reveal") {
+        io.emit(SERVER_EVENTS.quakeReveal, evt.payload);
+      }
     } catch (err) {
       console.warn("[@stw/realtime] bad bus message", err);
     }

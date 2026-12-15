@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { desc, eq, inArray } from "drizzle-orm";
+import { cities, rounds, shakes } from "@stw/db";
+import { buildQuakeFx, quakeTitle } from "@stw/shared";
+import { getDb } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+export async function GET(req: Request, ctx: Ctx) {
+  const { id } = await ctx.params;
+  const url = new URL(req.url);
+  const latest = url.searchParams.get("latest") === "1";
+  const db = getDb();
+
+  let round =
+    (
+      await db.select().from(rounds).where(eq(rounds.id, id)).limit(1)
+    )[0] ?? null;
+
+  if (latest || id === "latest") {
+    const [found] = await db
+      .select()
+      .from(rounds)
+      .where(inArray(rounds.status, ["reveal", "aftershocks", "settled"]))
+      .orderBy(desc(rounds.settledAt), desc(rounds.scheduledAt))
+      .limit(1);
+    round = found ?? null;
+  }
+
+  if (!round) {
+    return NextResponse.json({ error: "round_not_found" }, { status: 404 });
+  }
+
+  if (round.magnitude == null) {
+    return NextResponse.json(
+      {
+        error: "not_revealed",
+        round: { id: round.id, status: round.status, dayKey: round.dayKey },
+      },
+      { status: 409 },
+    );
+  }
+
+  const [shake] = await db
+    .select()
+    .from(shakes)
+    .where(eq(shakes.roundId, round.id))
+    .orderBy(desc(shakes.createdAt))
+    .limit(1);
+
+  let city: { name: string; lat: number; lng: number } | null = null;
+  if (round.epicenterCityId) {
+    const [c] = await db
+      .select()
+      .from(cities)
+      .where(eq(cities.id, round.epicenterCityId))
+      .limit(1);
+    if (c) city = { name: c.name, lat: c.lat, lng: c.lng };
+  }
+
+  const fx = buildQuakeFx({
+    roundId: round.id,
+    dayKey: round.dayKey,
+    magnitude: round.magnitude,
+    title: round.title ?? quakeTitle(round.magnitude, city?.name),
+    epicenterCityId: round.epicenterCityId,
+    pEff: shake?.pEff ?? 0,
+    impact: shake?.impact ?? 0,
+    city,
+  });
+
+  return NextResponse.json({
+    serverTime: Date.now(),
+    round: {
+      id: round.id,
+      dayKey: round.dayKey,
+      status: round.status,
+      magnitude: round.magnitude,
+      title: round.title,
+      epicenterCityId: round.epicenterCityId,
+      revealedAt: shake?.revealedAt?.toISOString() ?? null,
+    },
+    fx,
+  });
+}
