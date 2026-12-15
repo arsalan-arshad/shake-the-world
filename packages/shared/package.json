@@ -18,7 +18,7 @@
     "check": "tsc -p tsconfig.json --noEmit",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "lint": "echo \"(shared) lint placeholder\"",
-    "test": "tsx src/magnitude.test.ts",
+    "test": "tsx src/magnitude.test.ts && tsx src/heist.test.ts",
     "prepare": "pnpm run build"
   },
   "dependencies": {

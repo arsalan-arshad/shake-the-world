@@ -8,6 +8,13 @@
       "when": 1797372656197,
       "tag": "0000_nappy_mystique",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797380000000,
+      "tag": "0001_phase7_heist_cols",
+      "breakpoints": true
     }
   ]
 }

@@ -58,3 +58,22 @@ export {
   hexHammingDistance,
   isNearDuplicatePhash,
 } from "./proof.js";
+export {
+  OrbReasonSchema,
+  type OrbReason,
+  SwingInputSchema,
+  type SwingInput,
+  FanWallInputSchema,
+  type FanWallInput,
+  swingWeightFromOrbs,
+} from "./orbs.js";
+export {
+  HeistTapSchema,
+  HeistSubmitSchema,
+  type HeistSubmit,
+  type StarSpawn,
+  hashSeed,
+  generateStars,
+  replayStarCatcher,
+  heistSucceeded,
+} from "./heist.js";

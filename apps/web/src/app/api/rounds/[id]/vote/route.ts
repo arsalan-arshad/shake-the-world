@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
-import { roundOptions, rounds, votes } from "@stw/db";
-import { VoteInputSchema } from "@stw/shared";
+import { creditOrbsOnce, roundOptions, rounds, votes } from "@stw/db";
+import { CONFIG, VoteInputSchema } from "@stw/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -65,5 +65,19 @@ export async function POST(
     throw err;
   }
 
-  return NextResponse.json({ ok: true, roundId, optionId: option.id });
+  const orbs = await creditOrbsOnce(getDb(), {
+    userId: session.user.id,
+    delta: CONFIG.orbs.voteReward,
+    reason: "vote",
+    refType: "round",
+    refId: roundId,
+  });
+
+  return NextResponse.json({
+    ok: true,
+    roundId,
+    optionId: option.id,
+    orbsCredited: orbs.credited ? CONFIG.orbs.voteReward : 0,
+    balance: orbs.balance,
+  });
 }

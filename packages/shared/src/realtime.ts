@@ -59,6 +59,7 @@ export const SERVER_EVENTS = {
   presenceUpdate: "presence:update",
   tapFanout: "tap:fanout",
   quakeReveal: "quake:reveal",
+  spotlightAwarded: "spotlight:awarded",
   pong: "server:pong",
   error: "server:error",
 } as const;
@@ -69,4 +70,11 @@ export type StwBusEvent =
   | { type: "round.status"; roundId: string; status: string; dayKey?: string }
   | { type: "tap"; payload: TapEvent & { userId?: string; at: number } }
   | { type: "presence.delta"; online: number }
-  | { type: "quake.reveal"; payload: import("./magnitude.js").QuakeFxPayload };
+  | { type: "quake.reveal"; payload: import("./magnitude.js").QuakeFxPayload }
+  | {
+      type: "spotlight.awarded";
+      userId: string;
+      roundId: string;
+      reason: string;
+      endsAt: string;
+    };
