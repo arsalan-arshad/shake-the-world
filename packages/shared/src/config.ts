@@ -44,6 +44,12 @@ export const CONFIG = {
   rounds: {
     optionsPerRound: 3,
   },
+  proof: {
+    /** Max hamming distance for phash near-dupes (16 hex = 64 bits). */
+    phashDupeThreshold: 5,
+    /** Spot-check rate for screenshot proofs (0..1). */
+    spotCheckRate: 0.05,
+  },
   ports: {
     web: 3000,
     realtime: 4001,

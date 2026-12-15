@@ -18,6 +18,9 @@ export default function Home() {
         <a className={styles.primary} href="/sign-in">
           Sign in
         </a>
+        <a className={styles.secondary} href="/shake">
+          Shake Hour
+        </a>
         <a className={styles.secondary} href="/admin">
           Admin
         </a>

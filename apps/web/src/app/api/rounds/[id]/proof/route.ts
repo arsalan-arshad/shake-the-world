@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { ProofSubmitSchema } from "@stw/shared";
+import { ProofError, submitProof } from "@/lib/proof-service";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(
+  req: Request,
+  ctx: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await ctx.params;
+  const body = ProofSubmitSchema.safeParse(await req.json().catch(() => ({})));
+  if (!body.success) {
+    return NextResponse.json(
+      { error: "Invalid body", details: body.error.flatten() },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const proof = await submitProof({
+      roundId: id,
+      userId: session.user.id,
+      input: body.data,
+    });
+    return NextResponse.json({
+      ok: true,
+      proof: {
+        id: proof.id,
+        kind: proof.kind,
+        trustWeight: proof.trustWeight,
+        late: proof.late,
+        spotCheckStatus: proof.spotCheckStatus,
+      },
+    });
+  } catch (err) {
+    if (err instanceof ProofError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status },
+      );
+    }
+    throw err;
+  }
+}

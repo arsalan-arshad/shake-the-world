@@ -6,7 +6,7 @@ Open-source web game + installable PWA. **MIT** licensed.
 
 ## Status
 
-**Phase 4 — realtime.** Socket.io + Redis adapter, presence, 1 Hz `world:snapshot`, defend/support tap fan-out.
+**Phase 5 — Shake Hour + proof/trust.** Manual deep links, I-did-it, screenshot/link/honour proofs with trust weights + dupe checks.
 
 ## Monorepo
 
@@ -31,7 +31,7 @@ pnpm dev                      # web :3000, realtime :4001, worker :4002
 
 Production targets Railway. Domains: [stw.arsalandev.studio](https://stw.arsalandev.studio) (web) and `ws.arsalandev.studio` (realtime).
 
-See [AGENTS.md](./AGENTS.md), [docs/round-engine.md](./docs/round-engine.md), [docs/realtime.md](./docs/realtime.md), and [docs/railway-deploy.md](./docs/railway-deploy.md).
+See [AGENTS.md](./AGENTS.md), [docs/round-engine.md](./docs/round-engine.md), [docs/realtime.md](./docs/realtime.md), [docs/shake-proof.md](./docs/shake-proof.md), and [docs/railway-deploy.md](./docs/railway-deploy.md).
 
 ## License
 
