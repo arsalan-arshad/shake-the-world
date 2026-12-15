@@ -34,6 +34,11 @@ import { getDb } from "./db.js";
 import type { Queue } from "bullmq";
 import type { RoundJob } from "./queues.js";
 import { createRedisConnection } from "./redis.js";
+import {
+  computeRealWorldImpact,
+  epicenterForWinningTeam,
+  maybeInjectRealWorldRaid,
+} from "./real-world.js";
 
 let busRedis: ReturnType<typeof createRedisConnection> | null = null;
 
@@ -160,10 +165,18 @@ export async function createDailyRound(dayKey?: string) {
 
   if (!round) throw new Error("Failed to insert round");
 
+  const taskIds = pool.map((t) => t.id);
+  const season = await getOrCreateActiveSeason();
+  const injected = await maybeInjectRealWorldRaid(round.id, season.id);
+  if (injected) {
+    // Replace the last daily option with the Unfollow Raid task.
+    taskIds[taskIds.length - 1] = injected.taskId;
+  }
+
   await db.insert(roundOptions).values(
-    pool.map((t, i) => ({
+    taskIds.map((taskId, i) => ({
       roundId: round.id,
-      taskId: t.id,
+      taskId,
       sortOrder: i,
     })),
   );
@@ -256,7 +269,10 @@ async function runCompute(roundId: string) {
   // trustWeight already includes late half-weight from proof submit
   const pEff =
     proofRows.reduce((sum, p) => sum + p.trustWeight, 0) || parts.length;
-  const impact = 0; // real-world impact filled in later phases
+
+  const rw = await computeRealWorldImpact(roundId);
+  const impact = rw.impact;
+
   const magnitude = computeMagnitude({
     pEff: Math.max(pEff, 0),
     impact,
@@ -278,6 +294,12 @@ async function runCompute(roundId: string) {
       epicenterCityId = cityId;
     }
   }
+
+  epicenterCityId = await epicenterForWinningTeam(
+    roundId,
+    rw.winnerTeam,
+    epicenterCityId,
+  );
 
   let cityName: string | null = null;
   if (epicenterCityId) {
@@ -308,7 +330,7 @@ async function runCompute(roundId: string) {
     epicenterCityId,
   });
 
-  return { magnitude, epicenterCityId, title, pEff, impact };
+  return { magnitude, epicenterCityId, title, pEff, impact, realWorld: rw };
 }
 
 async function maybeScheduleAftershocks(roundId: string, magnitude: number) {

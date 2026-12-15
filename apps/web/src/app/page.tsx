@@ -35,6 +35,9 @@ export default function Home() {
           <a className={styles.secondary} href="/season">
             Season
           </a>
+          <a className={styles.secondary} href="/raid">
+            Unfollow Raid
+          </a>
           <a className={styles.secondary} href="/admin">
             Admin
           </a>

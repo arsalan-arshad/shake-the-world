@@ -37,6 +37,10 @@ export default async function AdminHomePage() {
             {approvedStats?.total ?? 0} approved / {taskStats?.total ?? 0} total
           </p>
         </Link>
+        <Link className={styles.tile} href="/admin/targets">
+          <h2>Real-world targets</h2>
+          <p>Unfollow Raid approvals, snapshots, kill switch</p>
+        </Link>
         <div className={styles.tile}>
           <h2>Feature flags</h2>
           <ul className={styles.list}>

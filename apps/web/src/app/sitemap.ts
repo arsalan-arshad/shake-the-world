@@ -20,19 +20,27 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/reveal",
     "/spotlight",
     "/season",
+    "/raid",
   ] as const;
 
   return paths.map((path) => ({
     url: `${base}${path || "/"}`,
     lastModified,
     changeFrequency:
-      path === "" || path === "/reveal" || path === "/spotlight" || path === "/season"
+      path === "" ||
+      path === "/reveal" ||
+      path === "/spotlight" ||
+      path === "/season" ||
+      path === "/raid"
         ? "daily"
         : "weekly",
     priority:
       path === ""
         ? 1
-        : path === "/reveal" || path === "/spotlight" || path === "/season"
+        : path === "/reveal" ||
+            path === "/spotlight" ||
+            path === "/season" ||
+            path === "/raid"
           ? 0.9
           : 0.7,
   }));
