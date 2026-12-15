@@ -10,8 +10,12 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.3",
+    "@stw/db": "workspace:*",
     "@stw/shared": "workspace:*",
+    "drizzle-orm": "^0.40.1",
     "next": "15.2.4",
+    "next-auth": "5.0.0-beta.32",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

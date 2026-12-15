@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { auth } from "@/auth";
+import { getDb } from "@/lib/db";
+import { featureFlags, tasks } from "@stw/db";
+import { count, eq } from "drizzle-orm";
+import styles from "./admin.module.css";
+
+export default async function AdminHomePage() {
+  const session = await auth();
+  const db = getDb();
+
+  const [taskStats] = await db
+    .select({ total: count() })
+    .from(tasks);
+  const [approvedStats] = await db
+    .select({ total: count() })
+    .from(tasks)
+    .where(eq(tasks.status, "approved"));
+  const flags = await db.select().from(featureFlags).orderBy(featureFlags.key);
+
+  return (
+    <main className={styles.wrap}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.kicker}>Admin</p>
+          <h1 className={styles.title}>Shake the World</h1>
+        </div>
+        <p className={styles.who}>
+          {session?.user?.email} · {session?.user?.role}
+        </p>
+      </header>
+
+      <section className={styles.grid}>
+        <Link className={styles.tile} href="/admin/tasks">
+          <h2>Tasks</h2>
+          <p>
+            {approvedStats?.total ?? 0} approved / {taskStats?.total ?? 0} total
+          </p>
+        </Link>
+        <div className={styles.tile}>
+          <h2>Feature flags</h2>
+          <ul className={styles.list}>
+            {flags.map((f) => (
+              <li key={f.key}>
+                <code>{f.key}</code> — {f.enabled ? "on" : "off"}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </main>
+  );
+}
