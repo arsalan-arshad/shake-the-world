@@ -9,6 +9,7 @@ export default function Home() {
       <div className={styles.planetLayer}>
         <WorldView />
       </div>
+      <div className={styles.scrim} aria-hidden />
       <div className={styles.copy}>
         <p className={styles.brand}>Shake the World</p>
         <h1 className={styles.headline}>

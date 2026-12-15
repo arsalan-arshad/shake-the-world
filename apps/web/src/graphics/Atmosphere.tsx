@@ -9,7 +9,7 @@ export function Atmosphere() {
       <meshBasicMaterial
         color="#7ec8ff"
         transparent
-        opacity={0.12}
+        opacity={0.055}
         side={BackSide}
         depthWrite={false}
       />

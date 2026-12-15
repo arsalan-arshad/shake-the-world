@@ -23,7 +23,6 @@ export function QualityControls({ usingLite }: { usingLite: boolean }) {
             setMode("webgl");
             setQuality(tier);
           }}
-          disabled={usingLite && mode === "lite"}
           aria-pressed={quality === tier && !usingLite}
         >
           {tier}
@@ -32,7 +31,7 @@ export function QualityControls({ usingLite }: { usingLite: boolean }) {
       <button
         type="button"
         className={`${styles.chip} ${usingLite ? styles.chipActive : ""}`}
-        onClick={() => setMode(usingLite && mode === "lite" ? "auto" : "lite")}
+        onClick={() => setMode(mode === "lite" ? "webgl" : "lite")}
         aria-pressed={usingLite}
       >
         Lite
