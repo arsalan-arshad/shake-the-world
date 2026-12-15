@@ -6,7 +6,7 @@ Open-source web game + installable PWA. **MIT** licensed.
 
 ## Status
 
-**Phase 5 — Shake Hour + proof/trust.** Manual deep links, I-did-it, screenshot/link/honour proofs with trust weights + dupe checks.
+**Phase 12 — Share cards, Serwist PWA, Web Push, Lite polish.** See [docs/share-cards-pwa.md](./docs/share-cards-pwa.md).
 
 ## Monorepo
 

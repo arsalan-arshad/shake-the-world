@@ -2,16 +2,30 @@
 
 import { useEffect, useRef } from "react";
 import { CITY_MARKERS } from "./cities";
+import { useGraphicsStore } from "./store";
+import { loadSettings } from "@/lib/settings";
 
 type Props = {
   paused: boolean;
   className?: string;
 };
 
+const SKIN_TINT: Record<string, [string, string, string]> = {
+  default: ["#2a6a8a", "#0a2a4a", "#061220"],
+  potato: ["#8a6a3a", "#4a3018", "#1a1008"],
+  pink_sky: ["#8a4a7a", "#3a1a4a", "#120818"],
+  hats: ["#3a7a6a", "#0a3a3a", "#061818"],
+};
+
 /** 2D canvas fallback — never blocks play when WebGL is unavailable. */
 export function LitePlanet({ paused, className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const angleRef = useRef(0);
+  const epicenterSlug = useGraphicsStore((s) => s.epicenterSlug);
+  const slopMask = useGraphicsStore((s) => s.slopMask);
+  const skinKey = useGraphicsStore((s) => s.skinKey);
+  const bossActive = useGraphicsStore((s) => s.bossActive);
+  const bossHpRatio = useGraphicsStore((s) => s.bossHpRatio);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -41,9 +55,10 @@ export function LitePlanet({ paused, className }: Props) {
       const parent = canvas.parentElement;
       const w = parent?.clientWidth ?? 640;
       const h = parent?.clientHeight ?? 640;
+      const motion = loadSettings().motion;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!paused) angleRef.current += dt * 0.25;
+      if (!paused && motion) angleRef.current += dt * 0.25;
 
       ctx.clearRect(0, 0, w, h);
       const cx = w * 0.5;
@@ -51,7 +66,7 @@ export function LitePlanet({ paused, className }: Props) {
       const r = Math.min(w, h) * 0.32;
 
       const space = ctx.createRadialGradient(cx, cy * 0.2, 0, cx, cy, Math.max(w, h));
-      space.addColorStop(0, "#1a3a5c");
+      space.addColorStop(0, skinKey === "pink_sky" ? "#3a1a3c" : "#1a3a5c");
       space.addColorStop(0.45, "#0b1220");
       space.addColorStop(1, "#050a12");
       ctx.fillStyle = space;
@@ -72,6 +87,7 @@ export function LitePlanet({ paused, className }: Props) {
       ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2);
       ctx.fill();
 
+      const tint = SKIN_TINT[skinKey] ?? SKIN_TINT.default!;
       const body = ctx.createRadialGradient(
         cx - r * 0.35,
         cy - r * 0.4,
@@ -80,9 +96,9 @@ export function LitePlanet({ paused, className }: Props) {
         cy,
         r,
       );
-      body.addColorStop(0, "#2a6a8a");
-      body.addColorStop(0.45, "#0a2a4a");
-      body.addColorStop(1, "#061220");
+      body.addColorStop(0, tint[0]);
+      body.addColorStop(0.45, tint[1]);
+      body.addColorStop(1, tint[2]);
       ctx.fillStyle = body;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -102,6 +118,12 @@ export function LitePlanet({ paused, className }: Props) {
         ctx.fill();
       }
 
+      // Slop haze overlay
+      if (slopMask > 0.02) {
+        ctx.fillStyle = `rgba(90,70,40,${0.15 + slopMask * 0.35})`;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+
       CITY_MARKERS.forEach((city, i) => {
         const lon = ((city.lng + 180) / 360 + angleRef.current * 0.08) % 1;
         const lat = (90 - city.lat) / 180;
@@ -110,11 +132,22 @@ export function LitePlanet({ paused, className }: Props) {
         const dx = x - cx;
         const dy = y - cy;
         if (dx * dx + dy * dy > r * r * 0.92) return;
+        const isEpicenter = epicenterSlug === city.slug;
         const pulse = 0.55 + 0.45 * Math.sin(now / 400 + i);
-        ctx.fillStyle = `rgba(255,210,154,${0.65 + 0.35 * pulse})`;
+        const size = isEpicenter ? 5.5 + pulse * 2 : 3.2;
+        ctx.fillStyle = isEpicenter
+          ? `rgba(255,100,70,${0.75 + 0.25 * pulse})`
+          : `rgba(255,210,154,${0.65 + 0.35 * pulse})`;
         ctx.beginPath();
-        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+        ctx.arc(x, y, size, 0, Math.PI * 2);
         ctx.fill();
+        if (isEpicenter) {
+          ctx.strokeStyle = "rgba(255,140,100,0.7)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x, y, size + 4 + pulse * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       });
 
       ctx.restore();
@@ -125,6 +158,21 @@ export function LitePlanet({ paused, className }: Props) {
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
 
+      // Orbiting Algorithm boss ring (Lite stand-in)
+      if (bossActive) {
+        const br = r * 1.22;
+        const bx = cx + Math.cos(angleRef.current * 1.4) * br;
+        const by = cy + Math.sin(angleRef.current * 1.4) * br * 0.55;
+        ctx.fillStyle = `rgba(200,80,90,${0.45 + 0.4 * bossHpRatio})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, 6 + bossHpRatio * 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,180,180,0.5)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, br, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       raf = requestAnimationFrame(draw);
     };
 
@@ -133,7 +181,7 @@ export function LitePlanet({ paused, className }: Props) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [paused]);
+  }, [paused, epicenterSlug, slopMask, skinKey, bossActive, bossHpRatio]);
 
   return (
     <canvas

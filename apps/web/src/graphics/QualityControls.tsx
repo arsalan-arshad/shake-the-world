@@ -1,6 +1,7 @@
 "use client";
 
 import type { QualityTier } from "./quality";
+import { saveSettings } from "@/lib/settings";
 import { useGraphicsStore } from "./store";
 import styles from "./WorldView.module.css";
 
@@ -20,6 +21,7 @@ export function QualityControls({ usingLite }: { usingLite: boolean }) {
           type="button"
           className={`${styles.chip} ${quality === tier && !usingLite ? styles.chipActive : ""}`}
           onClick={() => {
+            saveSettings({ forceLite: false });
             setMode("webgl");
             setQuality(tier);
           }}
@@ -31,7 +33,11 @@ export function QualityControls({ usingLite }: { usingLite: boolean }) {
       <button
         type="button"
         className={`${styles.chip} ${usingLite ? styles.chipActive : ""}`}
-        onClick={() => setMode(mode === "lite" ? "webgl" : "lite")}
+        onClick={() => {
+          const nextLite = mode !== "lite";
+          saveSettings({ forceLite: nextLite });
+          setMode(nextLite ? "lite" : "webgl");
+        }}
         aria-pressed={usingLite}
       >
         Lite

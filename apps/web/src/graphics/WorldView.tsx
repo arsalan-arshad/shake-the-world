@@ -18,6 +18,7 @@ const PlanetCanvas = dynamic(
 export function WorldView() {
   const quality = useGraphicsStore((s) => s.quality);
   const mode = useGraphicsStore((s) => s.mode);
+  const setMode = useGraphicsStore((s) => s.setMode);
   const tabVisible = useGraphicsStore((s) => s.tabVisible);
   const setTabVisible = useGraphicsStore((s) => s.setTabVisible);
   const setEpicenterSlug = useGraphicsStore((s) => s.setEpicenterSlug);
@@ -31,7 +32,16 @@ export function WorldView() {
   useEffect(() => {
     setMounted(true);
     setWebglOk(detectWebGL());
-  }, []);
+    try {
+      const raw = localStorage.getItem("stw:settings");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { forceLite?: boolean };
+        if (parsed.forceLite) setMode("lite");
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [setMode]);
 
   // Phase 10: boss HP / slop / skin uniforms from APIs (no heavy assets)
   useEffect(() => {

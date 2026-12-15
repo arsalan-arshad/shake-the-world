@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bigBangTimeline, survivesTimeline } from "@stw/shared";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import styles from "./big-bang.module.css";
 
 type Payload = {
@@ -170,9 +171,14 @@ export function BigBangClient() {
         ) : null}
       </div>
 
+      <div className={styles.row}>
+        <ShareCardButton kind="big-bang" label="Share Big Bang card" />
+      </div>
+
       <nav className={styles.links}>
         <Link href="/relics">Relics</Link>
         <Link href="/season/archive">Season archive</Link>
+        <Link href="/settings">Settings</Link>
         <Link href="/">Home</Link>
       </nav>
     </div>

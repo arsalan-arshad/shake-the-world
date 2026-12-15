@@ -33,6 +33,11 @@ import {
 import { getDb } from "./db.js";
 import type { Queue } from "bullmq";
 import type { RoundJob } from "./queues.js";
+import {
+  broadcastPush,
+  notifyGhostWarnings,
+  notifyRaidPush,
+} from "./push.js";
 import { createRedisConnection } from "./redis.js";
 import {
   computeRealWorldImpact,
@@ -545,10 +550,16 @@ export async function applyTransition(
     dayKey: updated.dayKey,
   });
 
+  if (to === "shake") {
+    void broadcastPush("shake_starting", { roundId: updated.id }).catch(
+      (err) => console.warn("[@stw/worker] shake push", err),
+    );
+  }
+
   if (to === "reveal") {
     await publishQuakeReveal(updated.id);
     await awardMainCharacter(updated.id);
-    await openFameRaidIfNeeded();
+    const openedRaid = await openFameRaidIfNeeded();
     await settleExpiredFameRaids();
 
     // Mega Shake finale → Big Bang rollover or overtime survive
@@ -561,10 +572,24 @@ export async function applyTransition(
     if (mag != null && (await roundWasMega(roundId))) {
       await runSeasonRollover({ roundId, magnitude: mag });
     }
+
+    void broadcastPush("reveal", {
+      roundId: updated.id,
+      magnitude: mag ?? null,
+    }).catch((err) => console.warn("[@stw/worker] reveal push", err));
+
+    if (openedRaid) {
+      void notifyRaidPush().catch((err) =>
+        console.warn("[@stw/worker] raid push", err),
+      );
+    }
   }
 
   if (to === "settled") {
     await bumpSeasonDayIndex();
+    void notifyGhostWarnings().catch((err) =>
+      console.warn("[@stw/worker] ghost push", err),
+    );
   }
 
   return { skipped: false as const, round: updated, computeResult };
@@ -612,7 +637,7 @@ async function getOrCreateActiveSeason() {
   return created!;
 }
 
-async function openFameRaidIfNeeded() {
+async function openFameRaidIfNeeded(): Promise<boolean> {
   const db = getDb();
   const season = await getOrCreateActiveSeason();
   const now = new Date();
@@ -628,7 +653,7 @@ async function openFameRaidIfNeeded() {
       ),
     )
     .limit(1);
-  if (open) return;
+  if (open) return false;
 
   const ends = new Date(now.getTime() + CONFIG.raids.durationMs);
   await db.insert(raids).values({
@@ -638,6 +663,7 @@ async function openFameRaidIfNeeded() {
     startsAt: now,
     endsAt: ends,
   });
+  return true;
 }
 
 /** Settle expired in-game fame raids: higher meter wins team fame bonus. */
