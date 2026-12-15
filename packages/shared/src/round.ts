@@ -31,9 +31,12 @@ export function canTransition(from: RoundStatus, to: RoundStatus): boolean {
   return (ROUND_TRANSITIONS[from] as readonly string[]).includes(to);
 }
 
-/** Idempotent BullMQ job id: `round:{id}:{transition}`. */
+/**
+ * Idempotent BullMQ job id: `round-{id}-{transition}`.
+ * BullMQ 5 rejects custom ids that contain `:`.
+ */
 export function roundJobId(roundId: string, transition: string): string {
-  return `round:${roundId}:${transition}`;
+  return `round-${roundId}-${transition}`;
 }
 
 export const VoteInputSchema = z.object({

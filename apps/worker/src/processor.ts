@@ -85,7 +85,7 @@ export function startSchedulerWorker(connection: Redis, roundsQueue: Queue<Round
         await roundsQueue.add(
           "create-round",
           { kind: "create-round" },
-          { jobId: `create-round:dev-fast:${utcDayKeyFromDate(new Date())}` },
+          { jobId: `create-round-dev-fast-${utcDayKeyFromDate(new Date())}` },
         );
         return { ok: true, preset };
       }
@@ -93,7 +93,7 @@ export function startSchedulerWorker(connection: Redis, roundsQueue: Queue<Round
       await roundsQueue.add(
         "create-round",
         { kind: "create-round", dayKey: tomorrow },
-        { jobId: `create-round:${tomorrow}` },
+        { jobId: `create-round-${tomorrow}` },
       );
       return { ok: true, preset, dayKey: tomorrow };
     },

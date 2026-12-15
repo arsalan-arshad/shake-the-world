@@ -6,7 +6,7 @@ Server-authoritative daily round state machine driven by BullMQ on `apps/worker`
 
 `scheduled → voting → countdown → shake → proof → compute → reveal → aftershocks → settled`
 
-Illegal edges rejected via `canTransition` in `@stw/shared`. Jobs use idempotent ids: `round:{id}:{toStatus}`.
+Illegal edges rejected via `canTransition` in `@stw/shared`. Jobs use idempotent ids: `round-{id}-{toStatus}` (BullMQ 5 forbids `:` in custom job ids).
 
 ## Schedule
 
