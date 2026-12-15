@@ -1,0 +1,9 @@
+# Monorepo-wide Nixpacks defaults for Railway.
+[phases.setup]
+nixPkgs = ["nodejs_22", "pnpm"]
+
+[phases.install]
+cmds = ["corepack enable", "pnpm install --frozen-lockfile"]
+
+[variables]
+NODE_ENV = "production"

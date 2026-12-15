@@ -1,0 +1,11 @@
+[build]
+builder = "NIXPACKS"
+buildCommand = "pnpm --filter @stw/shared build && pnpm --filter @stw/worker build"
+watchPatterns = ["apps/worker/**", "packages/shared/**", "package.json", "pnpm-lock.yaml"]
+
+[deploy]
+startCommand = "pnpm --filter @stw/worker start"
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

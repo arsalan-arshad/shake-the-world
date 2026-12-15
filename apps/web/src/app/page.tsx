@@ -1,0 +1,32 @@
+import { CONFIG } from "@stw/shared";
+import styles from "./page.module.css";
+
+export default function Home() {
+  return (
+    <main className={styles.hero}>
+      <div className={styles.atmosphere} aria-hidden />
+      <p className={styles.brand}>Shake the World</p>
+      <h1 className={styles.headline}>
+        Vote together. Shake the real internet. Watch the planet quake.
+      </h1>
+      <p className={styles.support}>
+        Phase 0 foundation is live — monorepo, Railway wiring, and the daily
+        loop engine come next. Domains: {CONFIG.domains.web} /{" "}
+        {CONFIG.domains.ws}
+      </p>
+      <div className={styles.cta}>
+        <a className={styles.primary} href="/api/health">
+          Health check
+        </a>
+        <a
+          className={styles.secondary}
+          href="https://github.com/arsalan-arshad/shake-the-world"
+          target="_blank"
+          rel="noreferrer"
+        >
+          GitHub
+        </a>
+      </div>
+    </main>
+  );
+}
