@@ -1,8 +1,32 @@
-/** Tunable design numbers — single source of truth (Phase 0 stub; expand in Phase 1). */
+/** Tunable design numbers — single source of truth. */
 export const CONFIG = {
   schedule: {
+    /** Override via SCHEDULE_PRESET env at runtime. */
     preset: "production" as "production" | "dev-fast",
-    shakeHourUtc: { startHour: 16, endHour: 17 },
+    /** Production UTC wall-clock for the round's calendar day. */
+    production: {
+      createHourPrevDay: 23,
+      votingStartHour: 0,
+      countdownHour: 15,
+      countdownMinute: 30,
+      shakeStartHour: 16,
+      proofStartHour: 17,
+      computeHour: 18,
+      revealMinuteOffset: 10, // 18:10
+      aftershockHours: [19, 20.5, 22, 23.5] as const, // 19:00, 20:30, 22:00, 23:30
+      settleNextDayHour: 0,
+    },
+    /** Dev-fast: compress a day into ~12 minutes from "now". */
+    devFast: {
+      votingAfterMs: 15_000,
+      countdownAfterMs: 5 * 60_000,
+      shakeAfterMs: 5.5 * 60_000,
+      proofAfterMs: 6.5 * 60_000,
+      computeAfterMs: 7.5 * 60_000,
+      revealAfterMs: 7.5 * 60_000 + 10_000,
+      aftershockAfterMs: [8 * 60_000, 9 * 60_000, 10 * 60_000, 11 * 60_000] as const,
+      settleAfterMs: 12 * 60_000,
+    },
   },
   voting: {
     swingWindowMinutes: 30,
@@ -14,6 +38,11 @@ export const CONFIG = {
     base: 0.5,
     participantsCoef: 0.8,
     impactCoef: 2.7,
+    aftershockMinMagnitude: 4.0,
+    aftershockMaxBonus: 0.5,
+  },
+  rounds: {
+    optionsPerRound: 3,
   },
   ports: {
     web: 3000,
@@ -25,3 +54,9 @@ export const CONFIG = {
     ws: "ws.shake.arsalandev.studio",
   },
 } as const;
+
+export type SchedulePreset = (typeof CONFIG.schedule)["preset"];
+
+export function resolveSchedulePreset(env?: string | null): SchedulePreset {
+  return env === "dev-fast" ? "dev-fast" : "production";
+}

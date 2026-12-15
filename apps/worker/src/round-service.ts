@@ -1,0 +1,383 @@
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import {
+  aftershocks,
+  participations,
+  proofs,
+  roundOptions,
+  rounds,
+  shakes,
+  tasks,
+} from "@stw/db";
+import {
+  CONFIG,
+  buildTimeline,
+  canTransition,
+  computeMagnitude,
+  resolveSchedulePreset,
+  roundJobId,
+  type RoundStatus,
+  type RoundTimeline,
+} from "@stw/shared";
+import { getDb } from "./db.js";
+import type { Queue } from "bullmq";
+import type { RoundJob } from "./queues.js";
+
+function timelineForNewRound(dayKey?: string): RoundTimeline {
+  const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
+  if (preset === "dev-fast") return buildTimeline("dev-fast");
+  return buildTimeline("production", { dayKey });
+}
+
+export async function ensureDemoApprovedTasks(adminUserId?: string) {
+  const db = getDb();
+  const approved = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(eq(tasks.status, "approved"))
+    .limit(CONFIG.rounds.optionsPerRound);
+
+  if (approved.length >= CONFIG.rounds.optionsPerRound) {
+    return approved.length;
+  }
+
+  const needed = CONFIG.rounds.optionsPerRound - approved.length;
+  const samples = [
+    {
+      slug: `demo-follow-a-friend-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Follow a friend on Instagram",
+      summary: "Open Instagram and follow one friend you like. Manual only.",
+      platform: "instagram" as const,
+      deepLink: "https://instagram.com/",
+    },
+    {
+      slug: `demo-like-three-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Like three posts on X",
+      summary: "Open X and like three posts. Manual only — no bots.",
+      platform: "x" as const,
+      deepLink: "https://x.com/",
+    },
+    {
+      slug: `demo-watch-tiktok-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Watch one TikTok fully",
+      summary: "Open TikTok and watch one video end-to-end. Manual only.",
+      platform: "tiktok" as const,
+      deepLink: "https://www.tiktok.com/",
+    },
+  ].slice(0, needed);
+
+  for (const s of samples) {
+    await db.insert(tasks).values({
+      ...s,
+      pool: "daily",
+      status: "approved",
+      chkOnlineOnly: true,
+      chkNoPhysicalHarm: true,
+      chkNoCredentials: true,
+      chkAdminReviewed: true,
+      approvedBy: adminUserId ?? null,
+      approvedAt: new Date(),
+      createdBy: adminUserId ?? null,
+    });
+  }
+  return approved.length + samples.length;
+}
+
+export async function createDailyRound(dayKey?: string) {
+  const db = getDb();
+  const timeline = timelineForNewRound(dayKey);
+
+  const existing = await db
+    .select()
+    .from(rounds)
+    .where(eq(rounds.dayKey, timeline.dayKey))
+    .limit(1);
+  if (existing[0]) {
+    return { round: existing[0], created: false as const, timeline };
+  }
+
+  await ensureDemoApprovedTasks();
+
+  const pool = await db
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.status, "approved"), eq(tasks.pool, "daily")))
+    .orderBy(sql`random()`)
+    .limit(CONFIG.rounds.optionsPerRound);
+
+  if (pool.length < CONFIG.rounds.optionsPerRound) {
+    throw new Error(
+      `Need ${CONFIG.rounds.optionsPerRound} approved daily tasks; found ${pool.length}`,
+    );
+  }
+
+  const [round] = await db
+    .insert(rounds)
+    .values({
+      dayKey: timeline.dayKey,
+      status: "scheduled",
+      scheduledAt: timeline.scheduledAt,
+      votingStartsAt: timeline.votingStartsAt,
+      shakeStartsAt: timeline.shakeStartsAt,
+    })
+    .returning();
+
+  if (!round) throw new Error("Failed to insert round");
+
+  await db.insert(roundOptions).values(
+    pool.map((t, i) => ({
+      roundId: round.id,
+      taskId: t.id,
+      sortOrder: i,
+    })),
+  );
+
+  return { round, created: true as const, timeline };
+}
+
+export async function scheduleTransitionJobs(
+  queue: Queue<RoundJob>,
+  roundId: string,
+  timeline: RoundTimeline,
+  fromStatus: RoundStatus = "scheduled",
+) {
+  const chain: Array<{ from: RoundStatus; to: RoundStatus; at: Date }> = [
+    { from: "scheduled", to: "voting", at: timeline.votingStartsAt },
+    { from: "voting", to: "countdown", at: timeline.countdownAt },
+    { from: "countdown", to: "shake", at: timeline.shakeStartsAt },
+    { from: "shake", to: "proof", at: timeline.proofStartsAt },
+    { from: "proof", to: "compute", at: timeline.computeAt },
+    { from: "compute", to: "reveal", at: timeline.revealAt },
+    {
+      from: "reveal",
+      to: "aftershocks",
+      at: timeline.aftershockAts[0] ?? timeline.settledAt,
+    },
+    { from: "aftershocks", to: "settled", at: timeline.settledAt },
+  ];
+
+  const order: RoundStatus[] = [
+    "scheduled",
+    "voting",
+    "countdown",
+    "shake",
+    "proof",
+    "compute",
+    "reveal",
+    "aftershocks",
+    "settled",
+  ];
+  const startIdx = order.indexOf(fromStatus);
+
+  for (const step of chain) {
+    if (order.indexOf(step.from) < startIdx) continue;
+    const delay = Math.max(0, step.at.getTime() - Date.now());
+    await queue.add(
+      "transition",
+      { kind: "transition", roundId, from: step.from, to: step.to },
+      {
+        jobId: roundJobId(roundId, step.to),
+        delay,
+        removeOnComplete: 1000,
+        removeOnFail: 5000,
+        attempts: 5,
+        backoff: { type: "exponential", delay: 2000 },
+      },
+    );
+  }
+}
+
+async function lockWinner(roundId: string) {
+  const db = getDb();
+  const options = await db
+    .select()
+    .from(roundOptions)
+    .where(eq(roundOptions.roundId, roundId))
+    .orderBy(desc(roundOptions.voteCount), desc(roundOptions.swingWeight), asc(roundOptions.sortOrder));
+
+  const winner = options[0];
+  if (!winner) throw new Error(`No options for round ${roundId}`);
+
+  await db
+    .update(rounds)
+    .set({ winningOptionId: winner.id })
+    .where(eq(rounds.id, roundId));
+
+  return winner;
+}
+
+async function runCompute(roundId: string) {
+  const db = getDb();
+  const parts = await db
+    .select()
+    .from(participations)
+    .where(eq(participations.roundId, roundId));
+  const proofRows = await db
+    .select()
+    .from(proofs)
+    .where(eq(proofs.roundId, roundId));
+
+  const pEff =
+    proofRows.reduce((sum, p) => sum + (p.late ? p.trustWeight * 0.5 : p.trustWeight), 0) ||
+    parts.length;
+  const impact = 0; // real-world impact filled in later phases
+  const magnitude = computeMagnitude({ pEff: Math.max(pEff, 0), impact, bonus: 0 });
+
+  // Epicenter: city with most trust-weighted proofs (fallback null)
+  const byCity = new Map<string, number>();
+  for (const p of proofRows) {
+    const part = parts.find((x) => x.userId === p.userId);
+    if (!part?.cityId) continue;
+    byCity.set(
+      part.cityId,
+      (byCity.get(part.cityId) ?? 0) + (p.late ? p.trustWeight * 0.5 : p.trustWeight),
+    );
+  }
+  let epicenterCityId: string | null = null;
+  let best = -1;
+  for (const [cityId, w] of byCity) {
+    if (w > best) {
+      best = w;
+      epicenterCityId = cityId;
+    }
+  }
+
+  const title = `M${magnitude.toFixed(1)} Shake`;
+
+  await db
+    .update(rounds)
+    .set({
+      magnitude,
+      epicenterCityId,
+      title,
+    })
+    .where(eq(rounds.id, roundId));
+
+  await db.insert(shakes).values({
+    roundId,
+    magnitude,
+    impact,
+    pEff,
+    epicenterCityId,
+  });
+
+  return { magnitude, epicenterCityId, title };
+}
+
+async function maybeScheduleAftershocks(roundId: string, magnitude: number) {
+  if (magnitude < CONFIG.magnitude.aftershockMinMagnitude) return;
+  const db = getDb();
+  const [shake] = await db
+    .select()
+    .from(shakes)
+    .where(eq(shakes.roundId, roundId))
+    .orderBy(desc(shakes.createdAt))
+    .limit(1);
+  if (!shake) return;
+
+  const timeline = timelineForNewRound(
+    (await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1))[0]
+      ?.dayKey,
+  );
+
+  const slots = timeline.aftershockAts.slice(0, 4);
+  for (const at of slots) {
+    await db.insert(aftershocks).values({
+      parentShakeId: shake.id,
+      scheduledAt: at,
+      magnitudeBonus: 0,
+      status: "scheduled",
+    });
+  }
+}
+
+export async function applyTransition(
+  roundId: string,
+  from: RoundStatus,
+  to: RoundStatus,
+) {
+  if (!canTransition(from, to)) {
+    throw new Error(`Illegal transition ${from} → ${to}`);
+  }
+
+  const db = getDb();
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!round) throw new Error(`Round ${roundId} not found`);
+
+  // Idempotent: already past or at target
+  if (round.status === to) {
+    return { skipped: true as const, reason: "already_at_target", round };
+  }
+  if (round.status !== from) {
+    // If we've already moved forward, treat as success (duplicate job)
+    const order: RoundStatus[] = [
+      "scheduled",
+      "voting",
+      "countdown",
+      "shake",
+      "proof",
+      "compute",
+      "reveal",
+      "aftershocks",
+      "settled",
+    ];
+    if (order.indexOf(round.status) >= order.indexOf(to)) {
+      return { skipped: true as const, reason: "already_past", round };
+    }
+    throw new Error(`Round ${roundId} is ${round.status}, expected ${from}`);
+  }
+
+  if (to === "countdown") {
+    await lockWinner(roundId);
+  }
+
+  let computeResult: Awaited<ReturnType<typeof runCompute>> | null = null;
+  if (to === "compute") {
+    computeResult = await runCompute(roundId);
+  }
+
+  if (to === "reveal" && round.magnitude == null) {
+    // Ensure compute ran (in case reveal job races); compute should have set magnitude
+    const refreshed = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+    if (refreshed[0] && refreshed[0].magnitude == null) {
+      computeResult = await runCompute(roundId);
+    }
+  }
+
+  if (to === "aftershocks") {
+    const mag =
+      computeResult?.magnitude ??
+      (
+        await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1)
+      )[0]?.magnitude ??
+      0;
+    if (mag < CONFIG.magnitude.aftershockMinMagnitude) {
+      // Skip aftershocks path → go settled on next scheduled job; mark settled early optional
+      // Keep status aftershocks briefly empty, settle job still runs
+    } else {
+      await maybeScheduleAftershocks(roundId, mag);
+    }
+  }
+
+  const patch: Partial<typeof rounds.$inferInsert> = { status: to };
+  if (to === "settled") patch.settledAt = new Date();
+  if (to === "reveal") {
+    await db
+      .update(shakes)
+      .set({ revealedAt: new Date() })
+      .where(eq(shakes.roundId, roundId));
+  }
+
+  const [updated] = await db
+    .update(rounds)
+    .set(patch)
+    .where(and(eq(rounds.id, roundId), eq(rounds.status, from)))
+    .returning();
+
+  if (!updated) {
+    // Lost race — re-read
+    const [again] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+    return { skipped: true as const, reason: "race", round: again! };
+  }
+
+  return { skipped: false as const, round: updated, computeResult };
+}
