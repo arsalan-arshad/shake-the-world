@@ -21,7 +21,7 @@ async function main() {
   await rounds.add(
     "ensure-demo-tasks",
     { kind: "ensure-demo-tasks" },
-    { jobId: "ensure-demo-tasks:boot" },
+    { jobId: "ensure-demo-tasks-boot" },
   );
   await rounds.add(
     "create-round",
@@ -29,8 +29,8 @@ async function main() {
     {
       jobId:
         preset === "dev-fast"
-          ? `create-round:boot:dev-fast`
-          : `create-round:boot`,
+          ? `create-round-boot-dev-fast`
+          : `create-round-boot`,
       delay: 2_000,
     },
   );
@@ -42,7 +42,7 @@ async function main() {
       {},
       {
         repeat: { pattern: "0 23 * * *", tz: "UTC" },
-        jobId: "scheduler:daily-create",
+        jobId: "scheduler-daily-create",
       },
     );
   } else {
@@ -52,7 +52,7 @@ async function main() {
       {},
       {
         repeat: { every: 12 * 60_000 },
-        jobId: "scheduler:dev-fast-tick",
+        jobId: "scheduler-dev-fast-tick",
       },
     );
   }
