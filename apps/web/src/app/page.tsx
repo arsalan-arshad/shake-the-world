@@ -15,8 +15,11 @@ export default function Home() {
         {CONFIG.domains.ws}
       </p>
       <div className={styles.cta}>
-        <a className={styles.primary} href="/api/health">
-          Health check
+        <a className={styles.primary} href="/sign-in">
+          Sign in
+        </a>
+        <a className={styles.secondary} href="/admin">
+          Admin
         </a>
         <a
           className={styles.secondary}

@@ -6,7 +6,7 @@ Open-source web game + installable PWA. **MIT** licensed.
 
 ## Status
 
-**Phase 0 — foundation.** pnpm monorepo, MIT license, Railway scaffolding, protected `main`.
+**Phase 1 — data / auth / admin.** Drizzle schema + migrations on Railway Postgres, Auth.js (Google + Resend), gated `/admin` task checklist.
 
 ## Monorepo
 
