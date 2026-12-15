@@ -1,6 +1,6 @@
 # Root Railway config — each app also has its own railway.toml / nixpacks hints.
 # Project services: web, realtime, worker, Postgres, Redis.
-# Domains (Phase 13): shake.arsalandev.studio, ws.shake.arsalandev.studio
+# Domains (Phase 13): stw.arsalandev.studio, ws.arsalandev.studio
 
 [build]
 builder = "NIXPACKS"

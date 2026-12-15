@@ -29,7 +29,7 @@ pnpm --filter @stw/shared build
 pnpm dev                      # web :3000, realtime :4001, worker :4002
 ```
 
-Production targets Railway. Domains: [shake.arsalandev.studio](https://shake.arsalandev.studio) (web) and `ws.shake.arsalandev.studio` (realtime).
+Production targets Railway. Domains: [stw.arsalandev.studio](https://stw.arsalandev.studio) (web) and `ws.arsalandev.studio` (realtime).
 
 See [AGENTS.md](./AGENTS.md), [docs/round-engine.md](./docs/round-engine.md), [docs/realtime.md](./docs/realtime.md), and [docs/railway-deploy.md](./docs/railway-deploy.md).
 

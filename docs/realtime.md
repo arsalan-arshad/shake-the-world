@@ -30,4 +30,4 @@
 
 ## Domain
 
-`ws.shake.arsalandev.studio` → this service (Arsalan DNS). Until then use Railway public URL; set `NEXT_PUBLIC_REALTIME_URL` on web.
+`ws.arsalandev.studio` → this service (Arsalan DNS). Until then use Railway public URL; set `NEXT_PUBLIC_REALTIME_URL` on web.

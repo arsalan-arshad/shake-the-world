@@ -35,6 +35,6 @@ pnpm check && pnpm build
 
 ## Domains
 
-- Web: `shake.arsalandev.studio` (Arsalan DNS)
-- Realtime: `ws.shake.arsalandev.studio`
+- Web: `stw.arsalandev.studio` (Arsalan DNS)
+- Realtime: `ws.arsalandev.studio`
 - Host: Railway (Postgres + Redis + web + realtime + worker)
