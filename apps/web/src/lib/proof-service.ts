@@ -7,6 +7,7 @@ import {
   type ProofSubmit,
 } from "@stw/shared";
 import {
+  creditOrbsOnce,
   featureFlags,
   participations,
   proofs,
@@ -220,6 +221,14 @@ export async function submitProof(opts: {
       spotCheckStatus,
     })
     .returning();
+
+  await creditOrbsOnce(db, {
+    userId: opts.userId,
+    delta: CONFIG.orbs.proofReward,
+    reason: "proof",
+    refType: "round",
+    refId: opts.roundId,
+  });
 
   return row!;
 }

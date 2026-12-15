@@ -13,12 +13,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const lastModified = new Date();
 
-  const paths = ["", "/sign-in", "/shake", "/reveal"] as const;
+  const paths = ["", "/sign-in", "/shake", "/reveal", "/spotlight"] as const;
 
   return paths.map((path) => ({
     url: `${base}${path || "/"}`,
     lastModified,
-    changeFrequency: path === "" || path === "/reveal" ? "daily" : "weekly",
-    priority: path === "" ? 1 : path === "/reveal" ? 0.9 : 0.7,
+    changeFrequency:
+      path === "" || path === "/reveal" || path === "/spotlight"
+        ? "daily"
+        : "weekly",
+    priority:
+      path === "" ? 1 : path === "/reveal" || path === "/spotlight" ? 0.9 : 0.7,
   }));
 }

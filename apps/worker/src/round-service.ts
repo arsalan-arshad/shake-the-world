@@ -1,12 +1,15 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
 import {
   aftershocks,
+  applyOrbDelta,
   cities,
   participations,
   proofs,
   roundOptions,
   rounds,
   shakes,
+  spotlights,
+  swings,
   tasks,
 } from "@stw/db";
 import {
@@ -428,9 +431,120 @@ export async function applyTransition(
 
   if (to === "reveal") {
     await publishQuakeReveal(updated.id);
+    await awardMainCharacter(updated.id);
   }
 
   return { skipped: false as const, round: updated, computeResult };
+}
+
+/** Pick Main Character for 24h spotlight (top swinger → task creator → first did-it). */
+async function awardMainCharacter(roundId: string) {
+  const db = getDb();
+  const [round] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!round) return;
+
+  let mcUserId: string | null = null;
+  let reason = "reveal";
+
+  if (round.winningOptionId) {
+    const topSwingers = await db
+      .select({
+        userId: swings.userId,
+        spent: sql<number>`coalesce(sum(${swings.orbsSpent}), 0)::int`,
+      })
+      .from(swings)
+      .where(
+        and(eq(swings.roundId, roundId), eq(swings.optionId, round.winningOptionId)),
+      )
+      .groupBy(swings.userId)
+      .orderBy(desc(sql`sum(${swings.orbsSpent})`))
+      .limit(1);
+    if (topSwingers[0]?.userId) {
+      mcUserId = topSwingers[0].userId;
+      reason = "top_swinger";
+    }
+
+    if (!mcUserId) {
+      const [opt] = await db
+        .select({ taskId: roundOptions.taskId })
+        .from(roundOptions)
+        .where(eq(roundOptions.id, round.winningOptionId))
+        .limit(1);
+      if (opt) {
+        const [task] = await db
+          .select({ createdBy: tasks.createdBy })
+          .from(tasks)
+          .where(eq(tasks.id, opt.taskId))
+          .limit(1);
+        if (task?.createdBy) {
+          mcUserId = task.createdBy;
+          reason = "task_creator";
+        }
+      }
+    }
+  }
+
+  if (!mcUserId) {
+    const [part] = await db
+      .select({ userId: participations.userId })
+      .from(participations)
+      .where(
+        and(
+          eq(participations.roundId, roundId),
+          sql`${participations.didItAt} is not null`,
+        ),
+      )
+      .orderBy(asc(participations.didItAt))
+      .limit(1);
+    if (part) {
+      mcUserId = part.userId;
+      reason = "first_did_it";
+    }
+  }
+
+  if (!mcUserId) return;
+
+  const now = new Date();
+  const ends = new Date(
+    now.getTime() + CONFIG.spotlight.durationHours * 60 * 60_000,
+  );
+
+  // End any overlapping active spotlights
+  await db
+    .update(spotlights)
+    .set({ endsAt: now })
+    .where(and(lte(spotlights.startsAt, now), gt(spotlights.endsAt, now)));
+
+  await db.insert(spotlights).values({
+    userId: mcUserId,
+    startsAt: now,
+    endsAt: ends,
+    reason: `${reason}:${round.dayKey}`,
+  });
+
+  try {
+    await applyOrbDelta(db, {
+      userId: mcUserId,
+      delta: CONFIG.orbs.mcBonus,
+      reason: "mc_bonus",
+      refType: "round",
+      refId: roundId,
+    });
+  } catch (err) {
+    console.warn("[@stw/worker] mc orb bonus failed", err);
+  }
+
+  const redis = getBusRedis();
+  if (redis) {
+    const evt: StwBusEvent = {
+      type: "spotlight.awarded",
+      userId: mcUserId,
+      roundId,
+      reason,
+      endsAt: ends.toISOString(),
+    };
+    await redis.publish(STW_EVENTS_CHANNEL, JSON.stringify(evt));
+  }
 }
 
 async function publishQuakeReveal(roundId: string) {

@@ -92,6 +92,14 @@ async function main() {
       if (evt.type === "quake.reveal") {
         io.emit(SERVER_EVENTS.quakeReveal, evt.payload);
       }
+      if (evt.type === "spotlight.awarded") {
+        io.emit(SERVER_EVENTS.spotlightAwarded, {
+          userId: evt.userId,
+          roundId: evt.roundId,
+          reason: evt.reason,
+          endsAt: evt.endsAt,
+        });
+      }
     } catch (err) {
       console.warn("[@stw/realtime] bad bus message", err);
     }

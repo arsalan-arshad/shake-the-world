@@ -50,6 +50,30 @@ export const CONFIG = {
     /** Spot-check rate for screenshot proofs (0..1). */
     spotCheckRate: 0.05,
   },
+  orbs: {
+    dailyLogin: 5,
+    voteReward: 2,
+    proofReward: 8,
+    swingMin: 1,
+    swingMax: 50,
+    fanWallCost: 1,
+    heistEntryCost: 5,
+    heistWinBonus: 25,
+    mcBonus: 15,
+  },
+  spotlight: {
+    durationHours: 24,
+    fanWallMaxLen: 140,
+    fanWallPerHour: 8,
+  },
+  heist: {
+    durationMs: 30_000,
+    starCount: 12,
+    catchWindowMs: 450,
+    catchRadius: 0.14,
+    /** Minimum catches to steal the spotlight. */
+    winThreshold: 6,
+  },
   ports: {
     web: 3000,
     realtime: 4001,

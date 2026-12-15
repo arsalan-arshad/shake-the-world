@@ -68,8 +68,11 @@ export const fanWall = pgTable("fan_wall", {
 export const heists = pgTable("heists", {
   id: uuid("id").defaultRandom().primaryKey(),
   spotlightId: uuid("spotlight_id").references(() => spotlights.id),
+  challengerUserId: text("challenger_user_id").references(() => users.id),
   challengerCityId: uuid("challenger_city_id").references(() => cities.id),
   status: text("status").notNull().default("open"),
+  seed: text("seed"),
+  score: integer("score"),
   winnerUserId: text("winner_user_id").references(() => users.id),
   inputLog: text("input_log"),
   createdAt: timestamp("created_at", { withTimezone: true })
