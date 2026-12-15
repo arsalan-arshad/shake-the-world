@@ -1,4 +1,5 @@
 import { CONFIG } from "@stw/shared";
+import { RealtimeStatus } from "@/components/RealtimeStatus";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -10,9 +11,8 @@ export default function Home() {
         Vote together. Shake the real internet. Watch the planet quake.
       </h1>
       <p className={styles.support}>
-        Phase 0 foundation is live — monorepo, Railway wiring, and the daily
-        loop engine come next. Domains: {CONFIG.domains.web} /{" "}
-        {CONFIG.domains.ws}
+        Realtime presence and tap fan-out are live. Domains:{" "}
+        {CONFIG.domains.web} / {CONFIG.domains.ws}
       </p>
       <div className={styles.cta}>
         <a className={styles.primary} href="/sign-in">
@@ -30,6 +30,7 @@ export default function Home() {
           GitHub
         </a>
       </div>
+      <RealtimeStatus />
     </main>
   );
 }
