@@ -34,3 +34,15 @@ export {
   STW_EVENTS_CHANNEL,
   type StwBusEvent,
 } from "./realtime.js";
+export {
+  ProofKindSchema,
+  type ProofKind,
+  PROOF_TRUST,
+  DidItInputSchema,
+  ProofSubmitSchema,
+  type ProofSubmit,
+  baseTrustWeight,
+  effectiveTrustWeight,
+  hexHammingDistance,
+  isNearDuplicatePhash,
+} from "./proof.js";

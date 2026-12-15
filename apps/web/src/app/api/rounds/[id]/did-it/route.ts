@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { DidItInputSchema } from "@stw/shared";
+import { markDidIt, ProofError } from "@/lib/proof-service";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(
+  req: Request,
+  ctx: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await ctx.params;
+  const body = DidItInputSchema.safeParse(await req.json().catch(() => ({})));
+  if (!body.success) {
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+  }
+
+  try {
+    const result = await markDidIt({
+      roundId: id,
+      userId: session.user.id,
+      cityId: body.data.cityId,
+    });
+    return NextResponse.json({
+      ok: true,
+      created: result.created,
+      lateJoin: result.participation.lateJoin,
+      didItAt: result.participation.didItAt?.toISOString() ?? null,
+    });
+  } catch (err) {
+    if (err instanceof ProofError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status },
+      );
+    }
+    throw err;
+  }
+}
