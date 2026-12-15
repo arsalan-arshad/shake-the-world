@@ -16,6 +16,7 @@ STW extensions on `user`: `role` (`player` | `moderator` | `admin`), `handle`, `
 - Append-only: `orb_ledger`, `fame_events`
 - Spotlight / heist / raids / real-world targets + snapshots
 - Bosses, slop zones, world dares, avatar items, friends, invites, notifications, push
+- `push_subscriptions` (VAPID Web Push endpoints; Phase 12)
 - `feature_flags`, `settings`, `banned_keywords`, `reports`, `audit_log`
 
 ## Commands

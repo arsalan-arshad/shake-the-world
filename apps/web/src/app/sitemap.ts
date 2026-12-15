@@ -26,6 +26,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/big-bang",
     "/relics",
     "/season/archive",
+    "/settings",
+    "/offline",
   ] as const;
 
   const daily = new Set([
@@ -47,6 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/big-bang",
     "/relics",
     "/season/archive",
+    "/settings",
   ]);
 
   return paths.map((path) => ({

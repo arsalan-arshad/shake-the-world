@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { QuakeFxPayload } from "@stw/shared";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import { useQuakeFx } from "@/lib/quake-fx";
 import styles from "./reveal.module.css";
 
@@ -76,6 +77,7 @@ export function RevealClient({ initialRoundId }: { initialRoundId: string | null
         <Link href="/">Home</Link>
         <Link href="/shake">Shake Hour</Link>
         <Link href="/raid">Unfollow Raid</Link>
+        <Link href="/settings">Settings</Link>
       </nav>
     </div>
   );
@@ -119,6 +121,7 @@ function RevealBody({
         Day {fx.dayKey}
         {source ? ` · via ${source}` : ""}
       </p>
+      <ShareCardButton kind="shake" roundId={fx.roundId} label="Share quake card" />
     </>
   );
 }

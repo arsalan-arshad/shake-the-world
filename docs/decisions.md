@@ -27,3 +27,11 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Big Bang:** `M ≥ 9.0` → rollover txn (archive season, 25% orb carry, fame→0, delete not needed for memberships, one relic per Mega participant, new season + planet seed). Idempotent via `season_rollovers.from_season_id` unique.
 - **Survive:** `M < 9` → `overtime` + `megaAttempts++` (no new season).
 - **Cinematic:** 20s deterministic timeline, skippable; low tier uses 24 shards.
+
+## Phase 12 — Share cards / PWA / Push / Lite
+
+- **OG cards:** `GET /api/og/[kind]` via `next/og` at **1080×1920**; kinds `shake | big-bang | relic | revive | profile`. Handle only when `?private=1` (Settings → private share cards).
+- **PWA:** `@serwist/next` + `serwist`; NetworkOnly for `/api/*` and WebSocket hosts; offline fallback `/offline` (+ `/~offline` precache alias). Maskable 192/512 icons. Soft `beforeinstallprompt`.
+- **Push:** VAPID (`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `NEXT_PUBLIC_VAPID_PUBLIC_KEY`). Worker fans out on shake start, reveal, new fame raid, and settle ghost warning (fame ≤ 0). Feature flag `push`.
+- **Settings:** localStorage `stw:settings` (sound, motion, forceLite, sharePrivate, notifications) + soft-delete `POST /api/me/delete`.
+- **Account delete:** soft-delete only (clear email/handle/sessions/push); hard purge deferred to Phase 13 retention.

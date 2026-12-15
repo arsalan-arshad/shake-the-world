@@ -9,6 +9,7 @@ Client-only world view under `apps/web/src/graphics`.
 - Subtle rotation + orbit controls
 - Quality tiers: `high` / `mid` / `low` (Zustand; auto-detect default)
 - Lite 2D canvas fallback when WebGL is missing or user picks Lite
+- Lite polish (Phase 12): epicenter pulse, slop haze, skin tints, Algorithm orbit ring; respects Settings → Motion
 - Pauses / `frameloop="demand"` when `document.visibilityState !== "visible"`
 - `epicenterSlug` on the graphics store — Phase 6 `stw:quake` window events map city name → slug
 

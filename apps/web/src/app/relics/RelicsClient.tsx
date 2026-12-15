@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import styles from "./relics.module.css";
 
 type Payload = {
@@ -77,6 +78,9 @@ export function RelicsClient() {
               {r.seasonId ? ` · season ${r.seasonId.slice(0, 8)}` : ""}
               {r.meta?.pendingSelect ? " · pending" : ""}
             </span>
+            {!r.meta?.pendingSelect ? (
+              <ShareCardButton kind="relic" slug={r.slug} label="Share" />
+            ) : null}
           </div>
         ))
       ) : (
@@ -85,6 +89,7 @@ export function RelicsClient() {
       {error ? <p className={styles.muted}>{error}</p> : null}
       <nav className={styles.links}>
         <Link href="/big-bang">Mega Shake</Link>
+        <Link href="/settings">Settings</Link>
         <Link href="/">Home</Link>
       </nav>
     </div>

@@ -50,6 +50,9 @@ export default function Home() {
           <a className={styles.secondary} href="/relics">
             Relics
           </a>
+          <a className={styles.secondary} href="/settings">
+            Settings
+          </a>
           <a className={styles.secondary} href="/admin">
             Admin
           </a>
