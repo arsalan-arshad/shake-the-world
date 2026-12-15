@@ -66,9 +66,14 @@ export async function POST(
     throw err;
   }
 
+  const { applySlopOrbPenalty } = await import("@/lib/slop");
+  const voteOrbs = await applySlopOrbPenalty(
+    session.user.id,
+    CONFIG.orbs.voteReward,
+  );
   const orbs = await creditOrbsOnce(db, {
     userId: session.user.id,
-    delta: CONFIG.orbs.voteReward,
+    delta: voteOrbs,
     reason: "vote",
     refType: "round",
     refId: roundId,

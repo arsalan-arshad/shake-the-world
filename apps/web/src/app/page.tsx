@@ -38,6 +38,12 @@ export default function Home() {
           <a className={styles.secondary} href="/raid">
             Unfollow Raid
           </a>
+          <a className={styles.secondary} href="/boss">
+            Algorithm
+          </a>
+          <a className={styles.secondary} href="/inventory">
+            Inventory
+          </a>
           <a className={styles.secondary} href="/admin">
             Admin
           </a>

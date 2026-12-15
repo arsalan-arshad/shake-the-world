@@ -39,6 +39,12 @@ import {
   epicenterForWinningTeam,
   maybeInjectRealWorldRaid,
 } from "./real-world.js";
+import {
+  applyBossDamageFromRound,
+  ensureWeeklyBoss,
+  maybeInjectWorldDare,
+  settleDareForRound,
+} from "./boss.js";
 
 let busRedis: ReturnType<typeof createRedisConnection> | null = null;
 
@@ -167,10 +173,17 @@ export async function createDailyRound(dayKey?: string) {
 
   const taskIds = pool.map((t) => t.id);
   const season = await getOrCreateActiveSeason();
+  await ensureWeeklyBoss();
+
   const injected = await maybeInjectRealWorldRaid(round.id, season.id);
   if (injected) {
     // Replace the last daily option with the Unfollow Raid task.
     taskIds[taskIds.length - 1] = injected.taskId;
+  } else {
+    const dare = await maybeInjectWorldDare(round.id);
+    if (dare) {
+      taskIds[taskIds.length - 1] = dare.taskId;
+    }
   }
 
   await db.insert(roundOptions).values(
@@ -322,13 +335,24 @@ async function runCompute(roundId: string) {
     })
     .where(eq(rounds.id, roundId));
 
-  await db.insert(shakes).values({
+  const [shake] = await db
+    .insert(shakes)
+    .values({
+      roundId,
+      magnitude,
+      impact,
+      pEff,
+      epicenterCityId,
+    })
+    .returning();
+
+  await applyBossDamageFromRound(
     roundId,
     magnitude,
     impact,
-    pEff,
-    epicenterCityId,
-  });
+    shake?.id ?? null,
+  );
+  await settleDareForRound(roundId);
 
   return { magnitude, epicenterCityId, title, pEff, impact, realWorld: rw };
 }

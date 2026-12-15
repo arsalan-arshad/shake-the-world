@@ -94,6 +94,30 @@ export const CONFIG = {
     actPower: 1,
     actsPerMinute: 20,
   },
+  /** Weekly Algorithm boss + slop (Phase 10). */
+  boss: {
+    name: "The Algorithm",
+    /** HP for week 1 of a season. */
+    baseHp: 1000,
+    /** Extra max HP per subsequent ISO week index in the season. */
+    hpPerWeek: 200,
+    /** damage = floor(magnitude * damagePerMagnitude * (minDamageFactor + (1-minDamageFactor)*impact)) */
+    damagePerMagnitude: 50,
+    minDamageFactor: 0.15,
+    /** Minimum impact to count as "reached a trend list" bonus path (still deals min damage below). */
+    trendImpactGate: 0.33,
+    /** Slop zones created when boss survives the week. */
+    slopCityCount: 3,
+    slopDurationDays: 7,
+    slopOrbPenalty: 0.2,
+  },
+  /** World Dares + planet skins / collectibles (Phase 10). */
+  dares: {
+    injectCooldownDays: 7,
+    goalParticipants: 10,
+    skinDurationHours: 24,
+    skins: ["potato", "pink_sky", "hats"] as const,
+  },
   /** Real-world Unfollow Raid + Counter Shake (Phase 9). Manual actions only. */
   realWorld: {
     cooldownDays: 14,

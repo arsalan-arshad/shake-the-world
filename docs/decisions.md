@@ -11,3 +11,11 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Snapshots:** admin-entered public counts only (`baseline` / `t60` / `t120`). No social credentials, bots, or platform APIs with user tokens.
 - **Kill switch:** `raids.real_world` — when off, nominations and injection are blocked immediately; open raid rounds cancel on next compute if still flagged off.
 - **Fame:** winning team members who participated get `CONFIG.realWorld.fameWinBonus` (12).
+
+## Phase 10 — Algorithm boss + World Dares
+
+- **Boss HP:** `baseHp=1000`, `+200` per season week index. Week key = ISO `YYYY-Www`.
+- **Damage:** `floor(M · 50 · (0.15 + 0.85·I))` — frozen in `BOSS_DAMAGE_TEST_VECTORS`.
+- **Escape:** active boss with HP &gt; 0 when a new week starts → `escaped` + slop on top `slopCityCount` cities (−20% orb earn, `slopDurationDays=7`). Defeating the boss clears active slop.
+- **World Dares:** inject at most once / 7 days (skipped if a real-world raid injects that round); goal = 10 did-it participants when the dare option wins; skin 24h; collectible grant once per `(dare_run, user)` via unique index.
+- **Graphics:** slop + skins via planet uniforms only; Algorithm = instanced spikes + HP bar (no large assets).

@@ -91,6 +91,22 @@ export {
   raidActAllowedForTeam,
 } from "./season.js";
 export {
+  isoWeekKey,
+  bossMaxHp,
+  bossDamageFromShake,
+  didReachTrend,
+  BOSS_DAMAGE_TEST_VECTORS,
+  type PlanetSkin,
+  isPlanetSkin,
+} from "./boss.js";
+export {
+  EquipItemSchema,
+  type EquipItemInput,
+  shouldGrantDareReward,
+  skinEndsAt,
+  dareInjectAllowed,
+} from "./dares.js";
+export {
   RealWorldPlatformSchema,
   type RealWorldPlatform,
   RealWorldKindSchema,
