@@ -1,0 +1,123 @@
+.hero {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  overflow: hidden;
+}
+
+.atmosphere {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 70%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--stw-glow) 35%, transparent),
+    transparent 70%
+  );
+  filter: blur(8px);
+  animation: pulse 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.brand {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  background: linear-gradient(120deg, var(--stw-foam), var(--stw-glow));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rise 0.9s ease-out both;
+}
+
+.headline {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(1.25rem, 3.2vw, 2rem);
+  font-weight: 500;
+  line-height: 1.25;
+  color: color-mix(in oklab, var(--stw-foam) 92%, transparent);
+  animation: rise 1s ease-out 0.08s both;
+}
+
+.support {
+  margin: 0;
+  max-width: 42rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--stw-foam) 72%, transparent);
+  animation: rise 1.05s ease-out 0.14s both;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  animation: rise 1.1s ease-out 0.2s both;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.15rem;
+  border-radius: 0.55rem;
+  font-weight: 600;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.primary {
+  background: var(--stw-fault);
+  color: #140804;
+}
+
+.primary:hover {
+  transform: translateY(-1px);
+  background: color-mix(in oklab, var(--stw-fault) 88%, white);
+}
+
+.secondary {
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 28%, transparent);
+  color: var(--stw-foam);
+}
+
+.secondary:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+@media (max-width: 640px) {
+  .headline {
+    max-width: none;
+  }
+}

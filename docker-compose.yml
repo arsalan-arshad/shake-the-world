@@ -1,0 +1,36 @@
+# Local data plane only (Postgres 16 + Redis 7).
+# Not used on Railway. Agents in this cloud env should not rely on Docker Desktop.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stw
+      POSTGRES_PASSWORD: stw
+      POSTGRES_DB: stw
+    ports:
+      - "5432:5432"
+    volumes:
+      - stw_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stw -d stw"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - stw_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  stw_pg:
+  stw_redis:
