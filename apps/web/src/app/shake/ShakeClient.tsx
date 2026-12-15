@@ -32,6 +32,14 @@ type ShakePayload = {
       spotCheckStatus: string | null;
     } | null;
   };
+  realWorld: {
+    enabled: boolean;
+    team: string | null;
+    instruction: string | null;
+    targetHandle: string | null;
+    publicUrl: string | null;
+    disclaimer: string;
+  } | null;
 };
 
 async function sha256Hex(file: File): Promise<string> {
@@ -188,6 +196,22 @@ export function ShakeClient({
           <h2 style={{ margin: 0 }}>{data.task.title}</h2>
           <p className={styles.meta}>{data.task.summary}</p>
           <p className={styles.meta}>Platform: {data.task.platform}</p>
+          {data.realWorld?.instruction ? (
+            <p className={styles.msg}>{data.realWorld.instruction}</p>
+          ) : null}
+          {data.realWorld?.disclaimer ? (
+            <p className={styles.meta}>{data.realWorld.disclaimer}</p>
+          ) : null}
+          {data.realWorld?.publicUrl ? (
+            <a
+              className={styles.btnGhost}
+              href={data.realWorld.publicUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open public profile (manual)
+            </a>
+          ) : null}
           {data.task.deepLink ? (
             <a className={styles.btnGhost} href={data.task.deepLink} target="_blank" rel="noreferrer">
               Open deep link (manual)

@@ -16,6 +16,7 @@ export const FameReasonSchema = z.enum([
   "heist_win",
   "raid_act",
   "raid_win",
+  "real_world_raid_win",
   "admin_adjust",
 ]);
 

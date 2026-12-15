@@ -6,8 +6,9 @@ import {
   getWinningTask,
 } from "@/lib/proof-service";
 import { getDb } from "@/lib/db";
-import { proofs } from "@stw/db";
+import { proofs, raidRounds, realWorldTargets, tasks } from "@stw/db";
 import { and, eq, sql } from "drizzle-orm";
+import { getUserTeam, isRealWorldRaidEnabled } from "@/lib/real-world";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,68 @@ export async function GET(
       : null;
   }
 
+  let realWorld: {
+    enabled: boolean;
+    team: string | null;
+    instruction: string | null;
+    targetHandle: string | null;
+    publicUrl: string | null;
+    disclaimer: string;
+  } | null = null;
+
+  if (winning) {
+    const [taskRow] = await db
+      .select({ pool: tasks.pool })
+      .from(tasks)
+      .where(eq(tasks.id, winning.taskId))
+      .limit(1);
+    if (taskRow?.pool === "raid") {
+      const enabled = await isRealWorldRaidEnabled();
+      const team = session?.user?.id
+        ? await getUserTeam(session.user.id)
+        : null;
+      const [rr] = await db
+        .select()
+        .from(raidRounds)
+        .where(eq(raidRounds.roundId, round.id))
+        .limit(1);
+      let targetHandle: string | null = null;
+      let publicUrl: string | null = null;
+      if (rr?.targetId) {
+        const followId =
+          team === "hero" && rr.counterTargetId
+            ? rr.counterTargetId
+            : rr.targetId;
+        const [tgt] = await db
+          .select()
+          .from(realWorldTargets)
+          .where(eq(realWorldTargets.id, followId))
+          .limit(1);
+        targetHandle = tgt?.handle ?? null;
+        publicUrl = tgt?.publicUrl ?? null;
+      }
+      const instruction = !enabled
+        ? "Kill switch on — this Unfollow Raid is paused."
+        : team === "villain"
+          ? `Unfollow @${targetHandle ?? "target"} manually on their public profile. No comments or DMs.`
+          : team === "hero"
+            ? `Counter Shake: follow @${targetHandle ?? "target"} manually on their public profile.`
+            : "Join a season team to get side-specific Unfollow Raid instructions.";
+      realWorld = {
+        enabled,
+        team,
+        instruction,
+        targetHandle,
+        publicUrl:
+          round.status === "shake" || round.status === "proof"
+            ? publicUrl
+            : null,
+        disclaimer:
+          "Follower deltas are indicative, not proof of attribution.",
+      };
+    }
+  }
+
   return NextResponse.json({
     serverTime: Date.now(),
     round: {
@@ -73,6 +136,7 @@ export async function GET(
               : null,
         }
       : null,
+    realWorld,
     stats: {
       cityCounts: cities,
       proofCount: Number(proofStats?.count ?? 0),

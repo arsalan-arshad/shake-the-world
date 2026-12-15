@@ -94,6 +94,24 @@ export const CONFIG = {
     actPower: 1,
     actsPerMinute: 20,
   },
+  /** Real-world Unfollow Raid + Counter Shake (Phase 9). Manual actions only. */
+  realWorld: {
+    cooldownDays: 14,
+    nominationOrbCost: 5,
+    /** Distinct villains who must nominate the same target before injection. */
+    nominationThreshold: 3,
+    /** Snapshot offsets relative to Shake Hour start (minutes). */
+    snapshotOffsetsMin: {
+      baseline: -5,
+      mid: 60,
+      final: 120,
+    },
+    /** Default follower-delta normalisation target when admin omits one. */
+    defaultDeltaTarget: 10_000,
+    fameWinBonus: 12,
+    /** Impact mix for raid tasks: I = 0.5·T + 0.3·D + 0.2·Q */
+    impactWeights: { trend: 0.5, delta: 0.3, quality: 0.2 },
+  },
   ports: {
     web: 3000,
     realtime: 4001,

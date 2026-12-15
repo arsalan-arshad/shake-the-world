@@ -153,3 +153,40 @@
   margin: 0;
   color: #ff8f7a;
 }
+
+.formStack {
+  display: grid;
+  gap: 0.55rem;
+  max-width: 28rem;
+}
+
+.formStack input,
+.formStack select,
+.formRow input,
+.formRow select {
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.4rem;
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 25%, transparent);
+  background: color-mix(in oklab, #000 35%, transparent);
+  color: var(--stw-foam);
+  font: inherit;
+}
+
+.formRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+
+.formStack button,
+.formRow button {
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.4rem;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--stw-fault);
+  color: #140804;
+}

@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   integer,
   pgTable,
   text,
@@ -115,8 +116,16 @@ export const realWorldTargets = pgTable("real_world_targets", {
   handle: text("handle").notNull(),
   platform: text("platform").notNull(),
   displayName: text("display_name").notNull(),
+  publicUrl: text("public_url"),
+  kind: text("kind").notNull().default("celeb"), // celeb | brand
+  /** active | takedown | retired — takedown removes from all future rounds. */
+  status: text("status").notNull().default("active"),
   approved: boolean("approved").notNull().default(false),
   approvedBy: text("approved_by").references(() => users.id),
+  /** Optional Heroes Counter Shake follow target (paired public account). */
+  counterTargetId: uuid("counter_target_id"),
+  /** Admin normalisation target for follower delta D. */
+  deltaTarget: integer("delta_target").notNull().default(10_000),
   cooldownUntil: timestamp("cooldown_until", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -126,9 +135,13 @@ export const realWorldTargets = pgTable("real_world_targets", {
 export const realWorldNominations = pgTable("real_world_nominations", {
   id: uuid("id").defaultRandom().primaryKey(),
   nominatorUserId: text("nominator_user_id").references(() => users.id),
+  /** Prefer approved target id; handle/platform kept for audit. */
+  targetId: uuid("target_id").references(() => realWorldTargets.id),
   handle: text("handle").notNull(),
   platform: text("platform").notNull(),
+  /** pending | consumed | rejected */
   status: text("status").notNull().default("pending"),
+  orbSpent: integer("orb_spent").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -139,8 +152,21 @@ export const raidRounds = pgTable("raid_rounds", {
   raidId: uuid("raid_id")
     .notNull()
     .references(() => raids.id, { onDelete: "cascade" }),
+  /** Daily round this real-world raid was injected into. */
+  roundId: uuid("round_id"),
   targetId: uuid("target_id").references(() => realWorldTargets.id),
+  counterTargetId: uuid("counter_target_id").references(
+    () => realWorldTargets.id,
+  ),
+  taskId: uuid("task_id"),
+  /** open | scoring | settled | cancelled */
   status: text("status").notNull().default("open"),
+  trendTier: doublePrecision("trend_tier").notNull().default(0),
+  winnerTeam: text("winner_team"),
+  dScore: doublePrecision("d_score"),
+  baselineCount: integer("baseline_count"),
+  resultCount60: integer("result_count_60"),
+  resultCount120: integer("result_count_120"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -151,6 +177,11 @@ export const followerSnapshots = pgTable("follower_snapshots", {
   targetId: uuid("target_id")
     .notNull()
     .references(() => realWorldTargets.id, { onDelete: "cascade" }),
+  raidRoundId: uuid("raid_round_id").references(() => raidRounds.id, {
+    onDelete: "set null",
+  }),
+  /** baseline | t60 | t120 */
+  phase: text("phase").notNull().default("baseline"),
   count: integer("count").notNull(),
   recordedBy: text("recorded_by").references(() => users.id),
   recordedAt: timestamp("recorded_at", { withTimezone: true })

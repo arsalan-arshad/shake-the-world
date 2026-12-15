@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { desc, eq, inArray } from "drizzle-orm";
-import { cities, rounds, shakes } from "@stw/db";
+import { cities, raidRounds, realWorldTargets, rounds, shakes } from "@stw/db";
 import { buildQuakeFx, quakeTitle } from "@stw/shared";
 import { getDb } from "@/lib/db";
 
@@ -71,6 +71,34 @@ export async function GET(req: Request, ctx: Ctx) {
     city,
   });
 
+  const [rr] = await db
+    .select()
+    .from(raidRounds)
+    .where(eq(raidRounds.roundId, round.id))
+    .limit(1);
+  let realWorld = null;
+  if (rr) {
+    const [tgt] = rr.targetId
+      ? await db
+          .select()
+          .from(realWorldTargets)
+          .where(eq(realWorldTargets.id, rr.targetId))
+          .limit(1)
+      : [];
+    const baseline = rr.baselineCount;
+    const latest = rr.resultCount120 ?? rr.resultCount60;
+    realWorld = {
+      status: rr.status,
+      winnerTeam: rr.winnerTeam,
+      dScore: rr.dScore,
+      targetHandle: tgt?.handle ?? null,
+      liveDelta:
+        baseline != null && latest != null ? latest - baseline : null,
+      disclaimer:
+        "Follower deltas are indicative, not proof of attribution.",
+    };
+  }
+
   return NextResponse.json({
     serverTime: Date.now(),
     round: {
@@ -83,5 +111,6 @@ export async function GET(req: Request, ctx: Ctx) {
       revealedAt: shake?.revealedAt?.toISOString() ?? null,
     },
     fx,
+    realWorld,
   });
 }
