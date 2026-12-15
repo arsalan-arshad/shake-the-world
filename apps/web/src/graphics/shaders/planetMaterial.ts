@@ -1,0 +1,103 @@
+import { Color, ShaderMaterial } from "three";
+
+const vertexShader = /* glsl */ `
+varying vec3 vNormal;
+varying vec3 vWorldPos;
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  vNormal = normalize(normalMatrix * normal);
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorldPos = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+const fragmentShader = /* glsl */ `
+uniform float uTime;
+uniform vec3 uOcean;
+uniform vec3 uLand;
+uniform vec3 uIce;
+uniform vec3 uNight;
+uniform vec3 uFault;
+uniform vec3 uLightDir;
+
+varying vec3 vNormal;
+varying vec3 vWorldPos;
+varying vec2 vUv;
+
+/* Cheap hash / value noise — procedural continents, no textures. */
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p *= 2.05;
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 light = normalize(uLightDir);
+
+  /* Spherical UV from normal for stable continents while planet rotates. */
+  float lon = atan(n.z, n.x);
+  float lat = asin(clamp(n.y, -1.0, 1.0));
+  vec2 sp = vec2(lon * 1.6 + 0.35, lat * 2.4);
+
+  float landMask = smoothstep(0.42, 0.58, fbm(sp * 2.2));
+  float iceMask = smoothstep(0.72, 0.92, abs(n.y)) * (0.55 + 0.45 * fbm(sp * 3.0));
+  float coast = smoothstep(0.48, 0.55, landMask) * (1.0 - smoothstep(0.55, 0.62, landMask));
+
+  vec3 albedo = mix(uOcean, uLand, landMask);
+  albedo = mix(albedo, uIce, iceMask);
+  albedo = mix(albedo, uFault * 0.55 + albedo * 0.45, coast * 0.35);
+
+  float ndl = max(dot(n, light), 0.0);
+  float night = 1.0 - smoothstep(0.0, 0.35, ndl);
+  float cityGlow = night * landMask * (0.35 + 0.65 * noise(sp * 28.0 + uTime * 0.05));
+
+  vec3 lit = albedo * (0.12 + 0.88 * ndl);
+  lit += uNight * cityGlow * 0.55;
+  lit += uFault * coast * night * 0.12;
+
+  float fresnel = pow(1.0 - max(dot(n, normalize(-vWorldPos)), 0.0), 3.0);
+  lit += vec3(0.35, 0.55, 0.85) * fresnel * 0.22;
+
+  gl_FragColor = vec4(lit, 1.0);
+}
+`;
+
+export function createPlanetMaterial() {
+  return new ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: {
+      uTime: { value: 0 },
+      uOcean: { value: new Color("#0a2a4a") },
+      uLand: { value: new Color("#1a4a3a") },
+      uIce: { value: new Color("#d8ecff") },
+      uNight: { value: new Color("#ffb06a") },
+      uFault: { value: new Color("#ff6b4a") },
+      uLightDir: { value: [0.55, 0.35, 0.75] },
+    },
+  });
+}

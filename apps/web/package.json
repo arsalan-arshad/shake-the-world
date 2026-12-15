@@ -11,14 +11,21 @@
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
     "@stw/db": "workspace:*",
     "@stw/shared": "workspace:*",
+    "@types/three": "^0.187.0",
     "drizzle-orm": "^0.40.1",
     "next": "15.2.4",
     "next-auth": "5.0.0-beta.32",
+    "postprocessing": "^6.39.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "socket.io-client": "^4.8.4"
+    "socket.io-client": "^4.8.4",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

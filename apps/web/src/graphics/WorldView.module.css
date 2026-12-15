@@ -1,0 +1,73 @@
+.root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  isolation: isolate;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.canvas,
+.lite {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hud {
+  position: absolute;
+  z-index: 2;
+  left: clamp(0.75rem, 2vw, 1.25rem);
+  bottom: clamp(0.75rem, 2vw, 1.25rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.chip {
+  appearance: none;
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 22%, transparent);
+  background: color-mix(in oklab, #071018 72%, transparent);
+  color: color-mix(in oklab, var(--stw-foam) 88%, transparent);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.chip:hover {
+  border-color: color-mix(in oklab, var(--stw-glow) 45%, transparent);
+  color: var(--stw-foam);
+}
+
+.chipActive {
+  border-color: color-mix(in oklab, var(--stw-fault) 70%, transparent);
+  color: #fff;
+  background: color-mix(in oklab, var(--stw-fault) 28%, #071018);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.7rem;
+  color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+  padding-left: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .hint {
+    width: 100%;
+    padding-left: 0;
+  }
+}
