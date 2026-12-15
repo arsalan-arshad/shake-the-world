@@ -19,3 +19,11 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Escape:** active boss with HP &gt; 0 when a new week starts → `escaped` + slop on top `slopCityCount` cities (−20% orb earn, `slopDurationDays=7`). Defeating the boss clears active slop.
 - **World Dares:** inject at most once / 7 days (skipped if a real-world raid injects that round); goal = 10 did-it participants when the dare option wins; skin 24h; collectible grant once per `(dare_run, user)` via unique index.
 - **Graphics:** slop + skins via planet uniforms only; Algorithm = instanced spikes + HP bar (no large assets).
+
+## Phase 11 — Mega Shake / Big Bang
+
+- **Day index:** Mega when `season.dayIndex >= 28` or `status=overtime`.
+- **Stress B:** `min(3.0, unreleasedEnergy + overtimeAttempts×0.25)` with unreleased = `min(1.5, meanMagnitude×0.15)`.
+- **Big Bang:** `M ≥ 9.0` → rollover txn (archive season, 25% orb carry, fame→0, delete not needed for memberships, one relic per Mega participant, new season + planet seed). Idempotent via `season_rollovers.from_season_id` unique.
+- **Survive:** `M < 9` → `overtime` + `megaAttempts++` (no new season).
+- **Cinematic:** 20s deterministic timeline, skippable; low tier uses 24 shards.

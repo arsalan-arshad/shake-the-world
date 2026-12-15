@@ -91,6 +91,20 @@ export {
   raidActAllowedForTeam,
 } from "./season.js";
 export {
+  RelicSlugSchema,
+  type RelicSlug,
+  RelicSelectSchema,
+  type RelicSelectInput,
+  computeStressBonus,
+  isBigBangMagnitude,
+  carryOrbs,
+  planSeasonRollover,
+  type RolloverPlan,
+  bigBangTimeline,
+  survivesTimeline,
+  STRESS_BONUS_TEST_VECTORS,
+} from "./big-bang.js";
+export {
   isoWeekKey,
   bossMaxHp,
   bossDamageFromShake,

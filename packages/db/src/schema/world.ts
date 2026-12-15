@@ -30,6 +30,12 @@ export const seasons = pgTable("seasons", {
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }),
   status: text("status").notNull().default("active"), // active | overtime | ended
+  /** Procedural planet seed for the season (Big Bang assigns a new one). */
+  planetSeed: text("planet_seed"),
+  /** Failed Mega Shake attempts in overtime (each +0.25 B). */
+  megaAttempts: integer("mega_attempts").notNull().default(0),
+  /** Day index within season for scheduling (1..28+). */
+  dayIndex: integer("day_index").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
