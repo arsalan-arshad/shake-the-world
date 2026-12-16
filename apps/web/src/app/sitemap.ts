@@ -16,8 +16,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "",
     "/sign-in",
+    "/vote",
     "/shake",
     "/reveal",
+    "/aftershocks",
     "/spotlight",
     "/season",
     "/raid",
@@ -27,12 +29,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/relics",
     "/season/archive",
     "/settings",
+    "/rules",
+    "/terms",
+    "/privacy",
+    "/age-gate",
     "/offline",
   ] as const;
 
   const daily = new Set([
     "",
+    "/vote",
     "/reveal",
+    "/aftershocks",
     "/spotlight",
     "/season",
     "/raid",
@@ -40,7 +48,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/big-bang",
   ]);
   const high = new Set([
+    "/vote",
     "/reveal",
+    "/aftershocks",
     "/spotlight",
     "/season",
     "/raid",
@@ -50,6 +60,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/relics",
     "/season/archive",
     "/settings",
+    "/rules",
+    "/terms",
+    "/privacy",
   ]);
 
   return paths.map((path) => ({

@@ -12,6 +12,15 @@ export default async function SignInPage({
   const callbackUrl = params.callbackUrl ?? "/";
 
   if (session?.user) {
+    // New players must pass the 13+ gate before play routes.
+    const ageOk = Boolean(
+      (session.user as { ageGateOk?: boolean }).ageGateOk,
+    );
+    if (!ageOk && callbackUrl !== "/age-gate") {
+      redirect(
+        `/age-gate?callbackUrl=${encodeURIComponent(callbackUrl)}`,
+      );
+    }
     redirect(callbackUrl);
   }
 

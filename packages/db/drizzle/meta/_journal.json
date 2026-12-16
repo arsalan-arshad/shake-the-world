@@ -43,6 +43,13 @@
       "when": 1797384000000,
       "tag": "0005_phase11_big_bang",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797385000000,
+      "tag": "0006_core_loop_aftershocks",
+      "breakpoints": true
     }
   ]
 }

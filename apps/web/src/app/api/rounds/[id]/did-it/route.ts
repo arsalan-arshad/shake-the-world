@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { requireAgeGate } from "@/lib/age-gate";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { DidItInputSchema } from "@stw/shared";
 import { markDidIt, ProofError } from "@/lib/proof-service";
@@ -14,6 +15,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const ageBlocked = await requireAgeGate(session.user.id);
+  if (ageBlocked) return ageBlocked;
 
   const limited = await enforceRateLimit(req, "write", session.user.id);
   if (limited) return limited;

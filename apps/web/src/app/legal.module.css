@@ -1,0 +1,54 @@
+.wrap {
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 42rem;
+}
+
+.kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  letter-spacing: -0.03em;
+}
+
+.lead,
+.p {
+  margin: 0;
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--stw-foam) 78%, transparent);
+}
+
+.h2 {
+  margin: 0.75rem 0 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.15rem;
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--stw-foam) 78%, transparent);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.links a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

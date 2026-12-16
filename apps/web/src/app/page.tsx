@@ -23,11 +23,17 @@ export default function Home() {
           <a className={styles.primary} href="/sign-in">
             Sign in
           </a>
+          <a className={styles.secondary} href="/vote">
+            Today&apos;s Vote
+          </a>
           <a className={styles.secondary} href="/shake">
             Shake Hour
           </a>
           <a className={styles.secondary} href="/reveal">
             Reveal
+          </a>
+          <a className={styles.secondary} href="/aftershocks">
+            Aftershocks
           </a>
           <a className={styles.secondary} href="/spotlight">
             Spotlight
@@ -52,6 +58,15 @@ export default function Home() {
           </a>
           <a className={styles.secondary} href="/settings">
             Settings
+          </a>
+          <a className={styles.secondary} href="/rules">
+            Rules
+          </a>
+          <a className={styles.secondary} href="/terms">
+            Terms
+          </a>
+          <a className={styles.secondary} href="/privacy">
+            Privacy
           </a>
           <a className={styles.secondary} href="/admin">
             Admin

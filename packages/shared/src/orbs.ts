@@ -13,6 +13,7 @@ export const OrbReasonSchema = z.enum([
   "raid_act",
   "real_world_nominate",
   "season_rollover",
+  "aftershock",
   "admin_adjust",
 ]);
 

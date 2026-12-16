@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import { eq } from "drizzle-orm";
 import {
   accounts,
   authenticators,
@@ -27,6 +28,49 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         authenticatorsTable: authenticators,
       })
     : undefined,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt({ token, user, trigger }) {
+      if (user) {
+        token.id = user.id;
+        token.role = (user as { role?: string }).role ?? "player";
+      }
+
+      // Keep ageGateOk / role fresh from DB (Node runtime only).
+      if (db && token.id) {
+        const [row] = await db
+          .select({
+            role: users.role,
+            ageGateOk: users.ageGateOk,
+          })
+          .from(users)
+          .where(eq(users.id, String(token.id)))
+          .limit(1);
+        if (row) {
+          token.role = row.role;
+          token.ageGateOk = row.ageGateOk;
+        }
+      } else if (user) {
+        token.ageGateOk = Boolean(
+          (user as { ageGateOk?: boolean }).ageGateOk,
+        );
+      }
+
+      if (trigger === "update") {
+        // no-op beyond DB refresh above
+      }
+
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user) {
+        session.user.id = String(token.id ?? "");
+        session.user.role = String(token.role ?? "player");
+        session.user.ageGateOk = Boolean(token.ageGateOk);
+      }
+      return session;
+    },
+  },
 });
 
 declare module "next-auth" {
@@ -34,6 +78,7 @@ declare module "next-auth" {
     user: {
       id: string;
       role: string;
+      ageGateOk?: boolean;
       name?: string | null;
       email?: string | null;
       image?: string | null;
@@ -42,6 +87,7 @@ declare module "next-auth" {
 
   interface User {
     role?: string;
+    ageGateOk?: boolean;
   }
 }
 
@@ -49,5 +95,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: string;
+    ageGateOk?: boolean;
   }
 }

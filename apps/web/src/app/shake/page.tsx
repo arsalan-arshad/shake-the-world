@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { userAgeGateOk } from "@/lib/age-gate";
 import { getDb } from "@/lib/db";
 import { rounds } from "@stw/db";
 import { desc, sql } from "drizzle-orm";
@@ -12,6 +13,9 @@ export default async function ShakePage() {
   const session = await auth();
   if (!session?.user) {
     redirect("/sign-in?callbackUrl=/shake");
+  }
+  if (session.user.id && !(await userAgeGateOk(session.user.id))) {
+    redirect("/age-gate?callbackUrl=/shake");
   }
 
   const db = getDb();

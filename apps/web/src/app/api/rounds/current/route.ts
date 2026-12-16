@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
-import { roundOptions, rounds, tasks } from "@stw/db";
+import { roundOptions, rounds, tasks, votes } from "@stw/db";
 import { CONFIG } from "@stw/shared";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const db = getDb();
   const serverTime = Date.now();
+  const session = await auth();
 
   const [active] = await db
     .select()
@@ -22,6 +24,11 @@ export async function GET() {
       serverTime,
       round: null,
       message: "No active round yet — worker will create one.",
+      me: null,
+      config: {
+        swingWindowMinutes: CONFIG.voting.swingWindowMinutes,
+        fogLastSeconds: CONFIG.voting.fogLastSeconds,
+      },
     });
   }
 
@@ -49,6 +56,24 @@ export async function GET() {
       active.shakeStartsAt.getTime() -
         CONFIG.voting.swingWindowMinutes * 60_000;
 
+  const fogActive =
+    active.status === "voting" &&
+    active.shakeStartsAt != null &&
+    serverTime >=
+      active.shakeStartsAt.getTime() - CONFIG.voting.fogLastSeconds * 1000;
+
+  let myOptionId: string | null = null;
+  if (session?.user?.id) {
+    const [mine] = await db
+      .select({ optionId: votes.optionId })
+      .from(votes)
+      .where(
+        and(eq(votes.roundId, active.id), eq(votes.userId, session.user.id)),
+      )
+      .limit(1);
+    myOptionId = mine?.optionId ?? null;
+  }
+
   return NextResponse.json({
     serverTime,
     round: {
@@ -63,11 +88,12 @@ export async function GET() {
       shakeStartsAt: active.shakeStartsAt?.toISOString() ?? null,
       settledAt: active.settledAt?.toISOString() ?? null,
       swingOpen,
+      fogActive,
       options: options.map((o) => ({
         id: o.id,
         sortOrder: o.sortOrder,
-        voteCount: o.voteCount,
-        swingWeight: o.swingWeight,
+        voteCount: fogActive ? null : o.voteCount,
+        swingWeight: fogActive ? null : o.swingWeight,
         task: {
           id: o.taskId,
           title: o.title,
@@ -80,6 +106,9 @@ export async function GET() {
         },
       })),
     },
+    me: session?.user?.id
+      ? { optionId: myOptionId, userId: session.user.id }
+      : null,
     config: {
       swingWindowMinutes: CONFIG.voting.swingWindowMinutes,
       fogLastSeconds: CONFIG.voting.fogLastSeconds,

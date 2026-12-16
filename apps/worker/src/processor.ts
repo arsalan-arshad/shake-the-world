@@ -7,6 +7,7 @@ import {
   type RoundJob,
 } from "./queues.js";
 import {
+  activateAftershock,
   applyTransition,
   createDailyRound,
   ensureDemoApprovedTasks,
@@ -25,6 +26,14 @@ export function startRoundWorker(
       if (data.kind === "ensure-demo-tasks") {
         const n = await ensureDemoApprovedTasks();
         return { ok: true, approvedCount: n };
+      }
+
+      if (data.kind === "activate-aftershock") {
+        const result = await activateAftershock(data.aftershockId);
+        console.log(
+          `[@stw/worker] aftershock ${data.aftershockId} activated=${result.activated}`,
+        );
+        return result;
       }
 
       if (data.kind === "create-round") {

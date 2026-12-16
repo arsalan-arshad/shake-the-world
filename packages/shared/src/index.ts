@@ -149,3 +149,12 @@ export {
   type PushPayload,
   pushCopy,
 } from "./push.js";
+export {
+  AftershockCompleteSchema,
+  type AftershockCompleteInput,
+  aftershockSlotBonusCap,
+  aftershockCompletionWeight,
+  aftershockBonusFromCompletions,
+  clampAftershockParentBonus,
+  applyAftershockMagnitude,
+} from "./aftershocks.js";
