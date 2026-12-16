@@ -43,6 +43,9 @@ export const authConfig = {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role ?? "player";
+        token.ageGateOk = Boolean(
+          (user as { ageGateOk?: boolean }).ageGateOk,
+        );
       }
       return token;
     },
@@ -50,6 +53,7 @@ export const authConfig = {
       if (session.user) {
         session.user.id = String(token.id ?? "");
         session.user.role = String(token.role ?? "player");
+        session.user.ageGateOk = Boolean(token.ageGateOk);
       }
       return session;
     },

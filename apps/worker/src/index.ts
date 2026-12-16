@@ -3,6 +3,7 @@ import { CONFIG, resolveSchedulePreset } from "@stw/shared";
 import { createRedisConnection } from "./redis.js";
 import { createQueues } from "./queues.js";
 import { startRoundWorker, startSchedulerWorker } from "./processor.js";
+import { bindAftershockQueue } from "./round-service.js";
 
 const port = Number(process.env.PORT ?? process.env.WORKER_PORT ?? CONFIG.ports.worker);
 const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
@@ -13,6 +14,7 @@ let queueDepth: number | null = null;
 async function main() {
   const connection = createRedisConnection();
   const { rounds, scheduler } = createQueues(connection);
+  bindAftershockQueue(rounds);
 
   startRoundWorker(connection.duplicate(), rounds);
   startSchedulerWorker(connection.duplicate(), rounds);

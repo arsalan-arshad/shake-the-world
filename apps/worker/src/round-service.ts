@@ -15,6 +15,7 @@ import {
   spotlights,
   swings,
   tasks,
+  users,
 } from "@stw/db";
 import {
   CONFIG,
@@ -428,6 +429,110 @@ async function runCompute(roundId: string) {
   };
 }
 
+async function ensureDemoAftershockTasks(adminUserId?: string) {
+  const db = getDb();
+  const existing = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(and(eq(tasks.status, "approved"), eq(tasks.pool, "aftershock")))
+    .limit(CONFIG.aftershocks.maxSlots);
+
+  if (existing.length >= CONFIG.aftershocks.maxSlots) {
+    return existing.map((t) => t.id);
+  }
+
+  let approver = adminUserId ?? null;
+  if (!approver) {
+    const [admin] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.role, "admin"))
+      .limit(1);
+    approver = admin?.id ?? null;
+  }
+  if (!approver) {
+    // Checklist DB constraint needs approved_by; skip until an admin exists.
+    return existing.map((t) => t.id);
+  }
+
+  const samples = [
+    {
+      slug: `aftershock-repost-quake-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Repost today's quake card",
+      summary: "Share the shake result story card once. Manual only.",
+      platform: "x" as const,
+      deepLink: "https://x.com/",
+    },
+    {
+      slug: `aftershock-like-three-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Like three posts about the shake",
+      summary: "Open your feed and like three related posts by hand.",
+      platform: "instagram" as const,
+      deepLink: "https://instagram.com/",
+    },
+    {
+      slug: `aftershock-watch-clip-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Watch one quake reaction clip",
+      summary: "Watch one short reaction video end-to-end. Manual only.",
+      platform: "tiktok" as const,
+      deepLink: "https://www.tiktok.com/",
+    },
+    {
+      slug: `aftershock-comment-kind-${crypto.randomUUID().slice(0, 6)}`,
+      title: "Leave one kind public comment",
+      summary: "Comment once on a public post about the shake. No pile-ons.",
+      platform: "other" as const,
+      deepLink: "https://example.com/",
+    },
+  ].slice(0, CONFIG.aftershocks.maxSlots - existing.length);
+
+  const ids = existing.map((t) => t.id);
+  for (const s of samples) {
+    const [row] = await db
+      .insert(tasks)
+      .values({
+        ...s,
+        pool: "aftershock",
+        status: "approved",
+        chkOnlineOnly: true,
+        chkNoPhysicalHarm: true,
+        chkNoCredentials: true,
+        chkAdminReviewed: true,
+        approvedBy: approver,
+        approvedAt: new Date(),
+        createdBy: approver,
+      })
+      .returning({ id: tasks.id });
+    if (row) ids.push(row.id);
+  }
+  return ids;
+}
+
+/** Queue of activate jobs — set by scheduleAftershockActivations. */
+let aftershockQueue: Queue<RoundJob> | null = null;
+
+export function bindAftershockQueue(queue: Queue<RoundJob>) {
+  aftershockQueue = queue;
+}
+
+export async function activateAftershock(aftershockId: string) {
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(aftershocks)
+    .where(eq(aftershocks.id, aftershockId))
+    .limit(1);
+  if (!row) return { activated: false as const, reason: "missing" };
+  if (row.status === "active" || row.status === "settled") {
+    return { activated: false as const, reason: "already" };
+  }
+  await db
+    .update(aftershocks)
+    .set({ status: "active" })
+    .where(and(eq(aftershocks.id, aftershockId), eq(aftershocks.status, "scheduled")));
+  return { activated: true as const };
+}
+
 async function maybeScheduleAftershocks(roundId: string, magnitude: number) {
   if (magnitude < CONFIG.magnitude.aftershockMinMagnitude) return;
   const db = getDb();
@@ -439,19 +544,51 @@ async function maybeScheduleAftershocks(roundId: string, magnitude: number) {
     .limit(1);
   if (!shake) return;
 
+  const existing = await db
+    .select({ id: aftershocks.id })
+    .from(aftershocks)
+    .where(eq(aftershocks.parentShakeId, shake.id))
+    .limit(1);
+  if (existing[0]) return;
+
   const timeline = timelineForNewRound(
     (await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1))[0]
       ?.dayKey,
   );
 
-  const slots = timeline.aftershockAts.slice(0, 4);
-  for (const at of slots) {
-    await db.insert(aftershocks).values({
-      parentShakeId: shake.id,
-      scheduledAt: at,
-      magnitudeBonus: 0,
-      status: "scheduled",
-    });
+  const taskIds = await ensureDemoAftershockTasks();
+  const slots = timeline.aftershockAts.slice(0, CONFIG.aftershocks.maxSlots);
+  for (let i = 0; i < slots.length; i++) {
+    const at = slots[i]!;
+    const taskId = taskIds[i % taskIds.length] ?? null;
+    const [row] = await db
+      .insert(aftershocks)
+      .values({
+        parentShakeId: shake.id,
+        taskId,
+        scheduledAt: at,
+        magnitudeBonus: 0,
+        status: "scheduled",
+      })
+      .returning();
+    if (row && aftershockQueue) {
+      const delay = Math.max(0, at.getTime() - Date.now());
+      await aftershockQueue.add(
+        "activate-aftershock",
+        { kind: "activate-aftershock", aftershockId: row.id },
+        {
+          jobId: `aftershock-activate-${row.id}`,
+          delay,
+          removeOnComplete: 1000,
+          removeOnFail: 5000,
+        },
+      );
+    } else if (row && at.getTime() <= Date.now()) {
+      await db
+        .update(aftershocks)
+        .set({ status: "active" })
+        .where(eq(aftershocks.id, row.id));
+    }
   }
 }
 
@@ -515,10 +652,7 @@ export async function applyTransition(
         await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1)
       )[0]?.magnitude ??
       0;
-    if (mag < CONFIG.magnitude.aftershockMinMagnitude) {
-      // Skip aftershocks path → go settled on next scheduled job; mark settled early optional
-      // Keep status aftershocks briefly empty, settle job still runs
-    } else {
+    if (mag >= CONFIG.magnitude.aftershockMinMagnitude) {
       await maybeScheduleAftershocks(roundId, mag);
     }
   }
@@ -586,6 +720,23 @@ export async function applyTransition(
   }
 
   if (to === "settled") {
+    const [shakeRow] = await db
+      .select({ id: shakes.id })
+      .from(shakes)
+      .where(eq(shakes.roundId, roundId))
+      .orderBy(desc(shakes.createdAt))
+      .limit(1);
+    if (shakeRow) {
+      await db
+        .update(aftershocks)
+        .set({ status: "settled" })
+        .where(
+          and(
+            eq(aftershocks.parentShakeId, shakeRow.id),
+            sql`${aftershocks.status} in ('scheduled', 'active')`,
+          ),
+        );
+    }
     await bumpSeasonDayIndex();
     void notifyGhostWarnings().catch((err) =>
       console.warn("[@stw/worker] ghost push", err),

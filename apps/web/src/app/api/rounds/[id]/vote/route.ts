@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { requireAgeGate } from "@/lib/age-gate";
 import { getDb } from "@/lib/db";
 import { creditFameOnce, creditOrbsOnce, roundOptions, rounds, votes } from "@stw/db";
 import { CONFIG, VoteInputSchema } from "@stw/shared";
@@ -17,6 +18,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const ageBlocked = await requireAgeGate(session.user.id);
+  if (ageBlocked) return ageBlocked;
 
   const limited = await enforceRateLimit(req, "vote", session.user.id);
   if (limited) return limited;
@@ -50,33 +54,59 @@ export async function POST(
     return NextResponse.json({ error: "Option not in this round" }, { status: 400 });
   }
 
-  try {
-    await db.transaction(async (tx) => {
+  const userId = session.user.id;
+  let changed = false;
+
+  await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(votes)
+      .where(and(eq(votes.roundId, roundId), eq(votes.userId, userId)))
+      .limit(1);
+
+    if (!existing) {
       await tx.insert(votes).values({
         roundId,
         optionId: option.id,
-        userId: session.user.id,
+        userId,
       });
       await tx
         .update(roundOptions)
         .set({ voteCount: sql`${roundOptions.voteCount} + 1` })
         .where(eq(roundOptions.id, option.id));
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (message.includes("votes_round_user_uidx") || message.toLowerCase().includes("unique")) {
-      return NextResponse.json({ error: "Already voted" }, { status: 409 });
+      return;
     }
-    throw err;
-  }
+
+    if (existing.optionId === option.id) {
+      // Idempotent re-vote on the same option — no tally change.
+      return;
+    }
+
+    changed = true;
+    await tx
+      .update(votes)
+      .set({ optionId: option.id })
+      .where(eq(votes.id, existing.id));
+    await tx
+      .update(roundOptions)
+      .set({
+        voteCount: sql`greatest(0, ${roundOptions.voteCount} - 1)`,
+      })
+      .where(eq(roundOptions.id, existing.optionId));
+    await tx
+      .update(roundOptions)
+      .set({ voteCount: sql`${roundOptions.voteCount} + 1` })
+      .where(eq(roundOptions.id, option.id));
+  });
 
   const { applySlopOrbPenalty } = await import("@/lib/slop");
   const voteOrbs = await applySlopOrbPenalty(
-    session.user.id,
+    userId,
     CONFIG.orbs.voteReward,
   );
+  // Orbs/fame once per round — changing vote does not re-credit.
   const orbs = await creditOrbsOnce(db, {
-    userId: session.user.id,
+    userId,
     delta: voteOrbs,
     reason: "vote",
     refType: "round",
@@ -85,7 +115,7 @@ export async function POST(
 
   const season = await ensureActiveSeason();
   const fame = await creditFameOnce(db, {
-    userId: session.user.id,
+    userId,
     delta: CONFIG.fame.vote,
     reason: "vote",
     seasonId: season.id,
@@ -97,6 +127,7 @@ export async function POST(
     ok: true,
     roundId,
     optionId: option.id,
+    changed,
     orbsCredited: orbs.credited ? CONFIG.orbs.voteReward : 0,
     balance: orbs.balance,
     fameCredited: fame.credited ? CONFIG.fame.vote : 0,

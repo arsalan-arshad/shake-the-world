@@ -75,6 +75,8 @@ export function RevealClient({ initialRoundId }: { initialRoundId: string | null
       )}
       <nav className={styles.links}>
         <Link href="/">Home</Link>
+        <Link href="/vote">Vote</Link>
+        <Link href="/aftershocks">Aftershocks</Link>
         <Link href="/shake">Shake Hour</Link>
         <Link href="/raid">Unfollow Raid</Link>
         <Link href="/settings">Settings</Link>

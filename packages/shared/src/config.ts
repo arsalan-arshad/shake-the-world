@@ -40,6 +40,14 @@ export const CONFIG = {
     impactCoef: 2.7,
     aftershockMinMagnitude: 4.0,
     aftershockMaxBonus: 0.5,
+    /** Trust-weighted bonus added per aftershock completion (honour/link). */
+    aftershockBonusPerCompletion: 0.05,
+  },
+  aftershocks: {
+    /** Max follow-up slots per parent shake (GDD: up to 4). */
+    maxSlots: 4,
+    /** Orbs for completing an aftershock task (idempotent once per slot). */
+    completionReward: 3,
   },
   rounds: {
     optionsPerRound: 3,

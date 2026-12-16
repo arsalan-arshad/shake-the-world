@@ -136,11 +136,34 @@ export const aftershocks = pgTable("aftershocks", {
   taskId: uuid("task_id").references(() => tasks.id),
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
   magnitudeBonus: doublePrecision("magnitude_bonus").notNull().default(0),
+  /** scheduled → active → settled */
   status: text("status").notNull().default("scheduled"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
+
+/** One completion per user per aftershock slot (honour/link follow-up). */
+export const aftershockCompletions = pgTable(
+  "aftershock_completions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    aftershockId: uuid("aftershock_id")
+      .notNull()
+      .references(() => aftershocks.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    kind: text("kind").notNull().default("honour"),
+    trustWeight: doublePrecision("trust_weight").notNull().default(0.5),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("aftershock_completions_user_uidx").on(t.aftershockId, t.userId),
+  ],
+);
 
 export const proofs = pgTable("proofs", {
   id: uuid("id").defaultRandom().primaryKey(),

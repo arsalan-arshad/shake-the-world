@@ -22,7 +22,16 @@ export type EnsureDemoTasksJob = {
   kind: "ensure-demo-tasks";
 };
 
-export type RoundJob = TransitionJob | CreateRoundJob | EnsureDemoTasksJob;
+export type ActivateAftershockJob = {
+  kind: "activate-aftershock";
+  aftershockId: string;
+};
+
+export type RoundJob =
+  | TransitionJob
+  | CreateRoundJob
+  | EnsureDemoTasksJob
+  | ActivateAftershockJob;
 
 export function createQueues(connection: Redis) {
   const rounds = new Queue<RoundJob>(ROUND_QUEUE, { connection });
