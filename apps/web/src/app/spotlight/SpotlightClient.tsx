@@ -234,7 +234,33 @@ export function SpotlightClient() {
       <section className={styles.wall} aria-label="Fan wall">
         {(data?.fanWall ?? []).map((m) => (
           <p key={m.id} className={styles.msg}>
-            <strong>{m.fromHandle || m.fromName || "anon"}</strong> — {m.message}
+            <strong>{m.fromHandle || m.fromName || "anon"}</strong> — {m.message}{" "}
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={() => {
+                void (async () => {
+                  setError(null);
+                  const res = await fetch("/api/reports", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({
+                      targetType: "fan_wall",
+                      targetId: m.id,
+                      reason: "Fan wall report",
+                    }),
+                  });
+                  const body = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setError(body.error ?? "Report failed");
+                    return;
+                  }
+                  setInfo("Report filed — mods will review.");
+                })();
+              }}
+            >
+              Report
+            </button>
           </p>
         ))}
       </section>

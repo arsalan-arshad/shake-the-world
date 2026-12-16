@@ -57,6 +57,12 @@ export const CONFIG = {
     phashDupeThreshold: 5,
     /** Spot-check rate for screenshot proofs (0..1). */
     spotCheckRate: 0.05,
+    /** Client resize long-edge max before S3 upload. */
+    maxImageEdge: 1280,
+    /** Presigned PUT / GET TTL (seconds). */
+    presignExpiresSeconds: 600,
+    /** MIME types accepted for screenshot uploads. */
+    allowedMime: ["image/jpeg", "image/png", "image/webp"] as const,
   },
   orbs: {
     dailyLogin: 5,
@@ -68,6 +74,39 @@ export const CONFIG = {
     heistEntryCost: 5,
     heistWinBonus: 25,
     mcBonus: 15,
+    /** Orbs for the invite creator when a code is redeemed. */
+    inviteCreatorReward: 15,
+    /** Orbs for the player who redeems an invite. */
+    inviteRedeemReward: 10,
+    /** Max invite-creator orb credits per ISO week. */
+    inviteWeeklyCap: 5,
+  },
+  friends: {
+    /** Max pending outbound friend requests. */
+    maxPendingOutgoing: 20,
+    /** Max accepted friends. */
+    maxFriends: 100,
+  },
+  fadeAway: {
+    /** Hours without activity → ghost (alongside fame ≤ 0). */
+    inactiveHours: 72,
+    /** Self-revive orb spend. */
+    selfReviveOrbCost: 25,
+    /** Fame granted to a friend who revives a ghost. */
+    friendReviveFame: 2,
+    /** Fame restored to the revived player. */
+    reviveFameBoost: 1,
+  },
+  trust: {
+    /** Starting trust for new accounts. */
+    initial: 0.2,
+    /** Floor / ceiling for trust_score. */
+    min: 0.05,
+    max: 1.0,
+    /** Penalty when a spot-check rejects a proof. */
+    spotCheckRejectDelta: -0.15,
+    /** Penalty when a report is filed against a player target. */
+    reportDelta: -0.05,
   },
   spotlight: {
     durationHours: 24,
@@ -126,8 +165,10 @@ export const CONFIG = {
     heistWin: 8,
     raidAct: 1,
     raidWinBonus: 10,
-    /** Soft floor — Fade Away (later) uses 0. */
+    /** Soft floor — Fade Away ghosts at 0. */
     min: 0,
+    /** Fame credited on revive (also see fadeAway.reviveFameBoost). */
+    revive: 1,
   },
   raids: {
     /** In-game Heroes vs Villains window length. */
@@ -188,6 +229,10 @@ export const CONFIG = {
     proofMax: 20,
     nominateMax: 8,
     deleteMax: 5,
+    reportMax: 15,
+    inviteMax: 20,
+    friendMax: 30,
+    proposalMax: 8,
   },
   ports: {
     web: 3000,

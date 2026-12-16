@@ -184,19 +184,27 @@ export const seasonRollovers = pgTable(
   (t) => [uniqueIndex("season_rollovers_from_uidx").on(t.fromSeasonId)],
 );
 
-export const friends = pgTable("friends", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id),
-  friendUserId: text("friend_user_id")
-    .notNull()
-    .references(() => users.id),
-  status: text("status").notNull().default("pending"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const friends = pgTable(
+  "friends",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    friendUserId: text("friend_user_id")
+      .notNull()
+      .references(() => users.id),
+    /** pending | accepted | declined */
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("friends_pair_uidx").on(t.userId, t.friendUserId),
+  ],
+);
 
 export const invites = pgTable("invites", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -208,6 +216,27 @@ export const invites = pgTable("invites", {
     .notNull()
     .defaultNow(),
 });
+
+/** Tracks invite redemptions for weekly creator caps. */
+export const inviteRedemptions = pgTable(
+  "invite_redemptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    inviteId: uuid("invite_id")
+      .notNull()
+      .references(() => invites.id, { onDelete: "cascade" }),
+    redeemerUserId: text("redeemer_user_id")
+      .notNull()
+      .references(() => users.id),
+    weekKey: text("week_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("invite_redemptions_redeemer_uidx").on(t.redeemerUserId),
+  ],
+);
 
 export const notifications = pgTable("notifications", {
   id: uuid("id").defaultRandom().primaryKey(),

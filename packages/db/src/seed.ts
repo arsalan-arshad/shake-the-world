@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { createDb } from "./client";
 import {
+  bannedKeywords,
   cities,
   featureFlags,
   seasons,
@@ -82,6 +83,15 @@ if (adminEmail) {
     });
     console.log("[@stw/db] created bootstrap admin user (sign in with this email)");
   }
+}
+
+const keywordSeed = [
+  { keyword: "password", reason: "Never ask for credentials" },
+  { keyword: "credential", reason: "Never ask for credentials" },
+  { keyword: "dm me", reason: "No private DMs / harassment vectors" },
+] as const;
+for (const row of keywordSeed) {
+  await db.insert(bannedKeywords).values(row).onConflictDoNothing();
 }
 
 console.log("[@stw/db] seed complete");

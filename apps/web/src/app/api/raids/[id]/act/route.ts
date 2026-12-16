@@ -17,6 +17,7 @@ import {
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
+import { assertNotGhost, GhostError } from "@/lib/ghost";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,18 @@ export async function POST(
 
   const limited = await enforceRateLimit(req, "raid", session.user.id);
   if (limited) return limited;
+
+  try {
+    await assertNotGhost(session.user.id);
+  } catch (e) {
+    if (e instanceof GhostError) {
+      return NextResponse.json(
+        { error: e.message, code: e.code },
+        { status: e.status },
+      );
+    }
+    throw e;
+  }
 
   const { id: raidId } = await ctx.params;
   const body = RaidActSchema.safeParse(await req.json().catch(() => ({})));

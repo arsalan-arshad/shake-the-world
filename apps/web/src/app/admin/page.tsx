@@ -42,6 +42,10 @@ export default async function AdminHomePage() {
           <h2>Real-world targets</h2>
           <p>Unfollow Raid approvals, snapshots, kill switch</p>
         </Link>
+        <Link className={styles.tile} href="/admin/moderation">
+          <h2>Moderation</h2>
+          <p>Spot-checks, reports, proposals, banned keywords</p>
+        </Link>
         <div className={styles.tile}>
           <h2>Feature flags</h2>
           <p className={styles.who}>

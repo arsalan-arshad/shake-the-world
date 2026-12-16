@@ -15,7 +15,11 @@ export type RateBucket =
   | "swing"
   | "spotlight"
   | "inventory"
-  | "relic";
+  | "relic"
+  | "report"
+  | "invite"
+  | "friend"
+  | "proposal";
 
 const LIMITS: Record<RateBucket, number> = {
   write: CONFIG.rateLimit.writeMax,
@@ -31,6 +35,10 @@ const LIMITS: Record<RateBucket, number> = {
   spotlight: CONFIG.rateLimit.writeMax,
   inventory: CONFIG.rateLimit.writeMax,
   relic: CONFIG.rateLimit.writeMax,
+  report: CONFIG.rateLimit.reportMax,
+  invite: CONFIG.rateLimit.inviteMax,
+  friend: CONFIG.rateLimit.friendMax,
+  proposal: CONFIG.rateLimit.proposalMax,
 };
 
 function clientKey(req: Request, userId?: string | null) {

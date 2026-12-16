@@ -50,6 +50,13 @@
       "when": 1797385000000,
       "tag": "0006_core_loop_aftershocks",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797386000000,
+      "tag": "0007_proof_friends_mod",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,6 @@ const raid = pushCopy("raid_against_you");
 assert.equal(raid.url, "/raid");
 
 const ghost = pushCopy("ghost_warning");
-assert.equal(ghost.url, "/season");
+assert.equal(ghost.url, "/friends");
 
 console.log("push.test.ts: ok");

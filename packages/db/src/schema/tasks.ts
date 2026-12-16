@@ -78,7 +78,11 @@ export const taskProposals = pgTable("task_proposals", {
   platform: taskPlatformEnum("platform").notNull(),
   deepLink: text("deep_link").notNull(),
   status: text("status").notNull().default("pending"),
+  /** Set when a banned keyword auto-flags the proposal. */
+  flaggedKeyword: text("flagged_keyword"),
   reviewNotes: text("review_notes"),
+  reviewedBy: text("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

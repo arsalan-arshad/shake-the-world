@@ -12,6 +12,7 @@ import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { assertNotGhost, GhostError } from "@/lib/ghost";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,17 @@ export async function POST(req: Request) {
   if (limited) return limited;
   if (!(await isFeatureEnabled("fan_wall"))) {
     return NextResponse.json({ error: "Fan wall disabled", code: "flag_off" }, { status: 403 });
+  }
+  try {
+    await assertNotGhost(session.user.id);
+  } catch (e) {
+    if (e instanceof GhostError) {
+      return NextResponse.json(
+        { error: e.message, code: e.code },
+        { status: e.status },
+      );
+    }
+    throw e;
   }
 
   const body = FanWallInputSchema.safeParse(await req.json().catch(() => ({})));

@@ -31,10 +31,17 @@ Kind `fame` on `raids`. Villains **attack**; Heroes **defend** / **boost**.
 
 Real-world Unfollow Raid remains Phase 9 (`raids.real_world` flag).
 
+## Fade Away
+
+- Ghost when fame ≤ 0 or inactive 72h (`user.is_ghost`); worker marks at settle.
+- Ghosts blocked from fame-raid acts and fan wall; shakes still allowed.
+- Friend revive / self-revive (orbs) on `/friends` — see [proof-friends-moderation.md](./proof-friends-moderation.md).
+
 ## UI
 
 `/season` — join team, meters, act buttons, leaderboard.
+`/friends` — invites, friend requests, ghost revive.
 
 ## Migration
 
-`packages/db/drizzle/0002_phase8_seasons_fame.sql`
+`packages/db/drizzle/0002_phase8_seasons_fame.sql` (+ `0007_proof_friends_mod` for ghost/trust columns)
