@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   integer,
   pgEnum,
   pgTable,
@@ -30,6 +31,12 @@ export const users = pgTable("user", {
   orbBalance: integer("orb_balance").notNull().default(0),
   fame: integer("fame").notNull().default(0),
   team: text("team"), // hero | villain | null until season join
+  /** Account trust (anti-cheat). Starts low; spot-check / reports adjust. */
+  trustScore: doublePrecision("trust_score").notNull().default(0.2),
+  /** Fade Away ghost flag (fame 0 or 72h inactive). */
+  isGhost: boolean("is_ghost").notNull().default(false),
+  ghostedAt: timestamp("ghosted_at", { withTimezone: true }),
+  bannedAt: timestamp("banned_at", { withTimezone: true }),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })

@@ -18,6 +18,8 @@ export const FameReasonSchema = z.enum([
   "raid_win",
   "real_world_raid_win",
   "admin_adjust",
+  "revive",
+  "friend_revive",
 ]);
 
 export type FameReason = z.infer<typeof FameReasonSchema>;

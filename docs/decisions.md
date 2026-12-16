@@ -36,9 +36,18 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Settings:** localStorage `stw:settings` (sound, motion, forceLite, sharePrivate, notifications) + soft-delete `POST /api/me/delete`.
 - **Account delete:** soft-delete only (clear email/handle/sessions/push); hard purge deferred to Phase 13 retention.
 
+## Proof uploads / Fade Away / moderation (GDD gap close)
+
+- **S3:** Screenshots require `storageKey` from presigned PUT; bucket stays private; env `S3_*` on web (see `docs/proof-friends-moderation.md`).
+- **Fade Away:** Ghost at fame ≤ 0 or 72h inactive (`user.is_ghost`); settle job marks ghosts; ghosts blocked from fame raid acts + fan wall; friend revive + orb self-revive.
+- **Invites:** Orb rewards for creator/redeemer; weekly creator cap via `invite_redemptions.week_key`.
+- **Trust:** `user.trust_score` starts at 0.2; spot-check reject and user reports adjust it.
+- **Moderation:** `/admin/moderation` queues for spot-check, reports, proposals, banned keywords. Proposal approve → draft task (checklist still required).
+- Still deferred from full Phase 13 canvas: Sentry, load test, hard proof retention purge, legal pages (owned elsewhere if in flight).
+
 ## Phase 13 — Harden + release gate (scoped)
 
-Full canvas Phase 13 (moderation queue, Sentry, load test, retention purge, legal pages) is **deferred**. This gate ships:
+Full canvas Phase 13 (Sentry, load test, retention purge, legal pages) was partially deferred; moderation queues shipped in the gap-close above. This gate also ships:
 
 - **Security headers** via `next.config` (HSTS, frame deny, nosniff, referrer, permissions, COOP). No strict CSP yet (Three.js / next/og friction).
 - **Rate limits:** Redis fixed-window (`CONFIG.rateLimit`) on write APIs; allow-through if Redis down.

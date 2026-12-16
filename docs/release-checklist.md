@@ -47,6 +47,8 @@ Live targets (already attached on Railway):
 - `NEXT_PUBLIC_REALTIME_URL=https://ws.arsalandev.studio`
 - `ADMIN_BOOTSTRAP_EMAIL` on web
 - Feature-flag kill switches in `/admin` (`raids.real_world`, `heist`, `fan_wall`, `uploads`, `push`)
+- Object storage for screenshots: `S3_ENDPOINT` (optional), `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` on **web**
+- After migrate `0007_proof_friends_mod`: verify `/admin/moderation`, `/friends`, `/propose`
 
 ## Pre-flight probes
 

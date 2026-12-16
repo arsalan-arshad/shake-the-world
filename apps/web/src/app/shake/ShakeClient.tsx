@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { prepareScreenshot } from "@/lib/image-prep";
 import styles from "./shake.module.css";
 
 type ShakePayload = {
@@ -41,39 +42,6 @@ type ShakePayload = {
     disclaimer: string;
   } | null;
 };
-
-async function sha256Hex(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const hash = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/** Tiny average-hash stand-in (not a full pHash) — enough for Phase 5 dupe wiring. */
-async function roughPhash(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = 8;
-  canvas.height = 8;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "0000000000000000";
-  ctx.drawImage(bitmap, 0, 0, 8, 8);
-  const data = ctx.getImageData(0, 0, 8, 8).data;
-  const grays: number[] = [];
-  for (let i = 0; i < data.length; i += 4) {
-    grays.push((data[i]! + data[i + 1]! + data[i + 2]!) / 3);
-  }
-  const avg = grays.reduce((a, b) => a + b, 0) / grays.length;
-  let bits = "";
-  for (const g of grays) bits += g >= avg ? "1" : "0";
-  // pack 64 bits → 16 hex
-  let hex = "";
-  for (let i = 0; i < 64; i += 4) {
-    hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
-  }
-  return hex;
-}
 
 export function ShakeClient({
   initialRoundId,
@@ -142,35 +110,83 @@ export function ShakeClient({
     await refresh(roundId);
   }
 
+  async function uploadScreenshot(file: File): Promise<{
+    storageKey: string;
+    sha256: string;
+    phash: string;
+  }> {
+    const prepared = await prepareScreenshot(file);
+    const presignRes = await fetch("/api/proofs/presign", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        contentType: prepared.contentType,
+        byteSize: prepared.blob.size,
+        sha256: prepared.sha256,
+      }),
+    });
+    const presign = await presignRes.json();
+    if (!presignRes.ok) {
+      throw new Error(presign.error ?? "Presign failed");
+    }
+
+    const put = await fetch(presign.uploadUrl as string, {
+      method: "PUT",
+      headers: {
+        "Content-Type": prepared.contentType,
+        ...(presign.headers as Record<string, string> | undefined),
+      },
+      body: prepared.blob,
+    });
+    if (!put.ok) {
+      throw new Error(`Upload failed (${put.status})`);
+    }
+
+    return {
+      storageKey: presign.storageKey as string,
+      sha256: prepared.sha256,
+      phash: prepared.phash,
+    };
+  }
+
   async function onSubmitProof(file?: File | null) {
     if (!roundId) return;
     setBusy(true);
     setMsg(null);
     setError(null);
 
-    const body: Record<string, string> = { kind };
-    if (kind === "link") body.linkUrl = linkUrl;
-    if (kind === "screenshot" && file) {
-      body.sha256 = await sha256Hex(file);
-      body.phash = await roughPhash(file);
-      // storageKey deferred until S3 uploads (feature flag)
-    }
+    try {
+      const body: Record<string, string> = { kind };
+      if (kind === "link") body.linkUrl = linkUrl;
+      if (kind === "screenshot") {
+        if (!file || file.size === 0) {
+          throw new Error("Choose a screenshot image");
+        }
+        setMsg("Resizing + uploading screenshot…");
+        const uploaded = await uploadScreenshot(file);
+        body.sha256 = uploaded.sha256;
+        body.phash = uploaded.phash;
+        body.storageKey = uploaded.storageKey;
+      }
 
-    const res = await fetch(`/api/rounds/${roundId}/proof`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json();
-    setBusy(false);
-    if (!res.ok) {
-      setError(json.error ?? "Proof failed");
-      return;
+      const res = await fetch(`/api/rounds/${roundId}/proof`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error ?? "Proof failed");
+      }
+      setMsg(
+        `Proof accepted · trust ${json.proof.trustWeight}${json.proof.late ? " (late)" : ""}`,
+      );
+      await refresh(roundId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Proof failed");
+    } finally {
+      setBusy(false);
     }
-    setMsg(
-      `Proof accepted · trust ${json.proof.trustWeight}${json.proof.late ? " (late)" : ""}`,
-    );
-    await refresh(roundId);
   }
 
   if (!roundId) {
@@ -287,7 +303,7 @@ export function ShakeClient({
           ) : null}
           {kind === "screenshot" ? (
             <label className={styles.label}>
-              Screenshot (hashed in-browser; no upload store yet)
+              Screenshot (resized ≤1280, EXIF stripped, private S3 upload)
               <input className={styles.input} type="file" name="screenshot" accept="image/*" disabled={!open || busy} />
             </label>
           ) : null}

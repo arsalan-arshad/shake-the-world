@@ -738,6 +738,12 @@ export async function applyTransition(
         );
     }
     await bumpSeasonDayIndex();
+    try {
+      const { applyFadeAwayGhosts } = await import("./ghost.js");
+      await applyFadeAwayGhosts();
+    } catch (err) {
+      console.warn("[@stw/worker] fade-away ghost sync", err);
+    }
     void notifyGhostWarnings().catch((err) =>
       console.warn("[@stw/worker] ghost push", err),
     );

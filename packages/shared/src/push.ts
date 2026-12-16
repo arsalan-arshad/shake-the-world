@@ -49,8 +49,8 @@ export function pushCopy(
     case "ghost_warning":
       return {
         title: "Fade Away warning",
-        body: "Fame is at 0 — play today or risk going ghost.",
-        url: "/season",
+        body: "Fame is at 0 — play today or ask a friend to revive you.",
+        url: "/friends",
       };
   }
 }

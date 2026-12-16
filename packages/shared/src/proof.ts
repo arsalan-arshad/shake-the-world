@@ -28,8 +28,8 @@ export const ProofSubmitSchema = z
       .string()
       .regex(/^[a-f0-9]{16}$/i)
       .optional(),
-    /** Future S3 object key once uploads are wired. */
-    storageKey: z.string().max(512).optional(),
+    /** S3 object key from the presign → PUT flow. Required for screenshot. */
+    storageKey: z.string().min(8).max(512).optional(),
   })
   .superRefine((val, ctx) => {
     if (val.kind === "link" && !val.linkUrl) {
@@ -38,10 +38,27 @@ export const ProofSubmitSchema = z
     if (val.kind === "screenshot" && !val.sha256) {
       ctx.addIssue({ code: "custom", message: "sha256 required for screenshot proofs", path: ["sha256"] });
     }
-    if (val.kind === "honour" && (val.linkUrl || val.sha256)) {
+    if (val.kind === "screenshot" && !val.storageKey) {
+      ctx.addIssue({
+        code: "custom",
+        message: "storageKey required for screenshot proofs (presign upload first)",
+        path: ["storageKey"],
+      });
+    }
+    if (val.kind === "honour" && (val.linkUrl || val.sha256 || val.storageKey)) {
       ctx.addIssue({ code: "custom", message: "honour proofs must not include media", path: ["kind"] });
     }
   });
+
+export const ProofPresignSchema = z.object({
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  byteSize: z.number().int().positive().max(8_000_000),
+  sha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i),
+});
+
+export type ProofPresign = z.infer<typeof ProofPresignSchema>;
 
 export type ProofSubmit = z.infer<typeof ProofSubmitSchema>;
 

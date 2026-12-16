@@ -17,6 +17,7 @@ import {
   tasks,
 } from "@stw/db";
 import { getDb } from "@/lib/db";
+import { touchLastActive } from "@/lib/ghost";
 import { ensureActiveSeason } from "@/lib/season";
 
 export async function getActiveShakeRound(roundId?: string) {
@@ -98,6 +99,7 @@ export async function markDidIt(opts: {
     .limit(1);
 
   if (existing?.didItAt) {
+    await touchLastActive(opts.userId);
     return { participation: existing, created: false as const };
   }
 
@@ -147,6 +149,22 @@ export async function submitProof(opts: {
       .limit(1);
     if (flag && !flag.enabled) {
       throw new ProofError("Screenshot uploads are disabled", 403);
+    }
+    if (!opts.input.storageKey) {
+      throw new ProofError(
+        "Screenshot requires storageKey from presigned upload",
+        400,
+        "storage_required",
+      );
+    }
+    if (!opts.input.storageKey.startsWith(`proofs/`)) {
+      throw new ProofError("Invalid storageKey", 400, "bad_storage_key");
+    }
+    if (!opts.input.storageKey.includes(`/${opts.userId}/`)) {
+      throw new ProofError("storageKey does not match user", 403, "storage_user");
+    }
+    if (!opts.input.storageKey.includes(`/${opts.roundId}/`)) {
+      throw new ProofError("storageKey does not match round", 403, "storage_round");
     }
   }
 
@@ -246,6 +264,8 @@ export async function submitProof(opts: {
     refType: "round",
     refId: opts.roundId,
   });
+
+  await touchLastActive(opts.userId);
 
   return row!;
 }

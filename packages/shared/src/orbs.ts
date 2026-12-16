@@ -15,6 +15,9 @@ export const OrbReasonSchema = z.enum([
   "season_rollover",
   "aftershock",
   "admin_adjust",
+  "invite_creator",
+  "invite_redeem",
+  "self_revive",
 ]);
 
 export type OrbReason = z.infer<typeof OrbReasonSchema>;

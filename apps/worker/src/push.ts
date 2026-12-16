@@ -1,4 +1,4 @@
-import { eq, and, isNull, lte, isNotNull } from "drizzle-orm";
+import { eq, and, isNull, isNotNull, or, sql } from "drizzle-orm";
 import {
   featureFlags,
   pushSubscriptions,
@@ -124,7 +124,7 @@ export async function notifyRaidPush() {
   return sendToRows(rows, payload);
 }
 
-/** Warn players at fame 0 (Fade Away ghost path). */
+/** Warn players who are ghosts or at fame 0 (Fade Away). */
 export async function notifyGhostWarnings() {
   if (!(await pushEnabled())) return { sent: 0, failed: 0, skipped: true };
   const copy = pushCopy("ghost_warning");
@@ -132,7 +132,7 @@ export async function notifyGhostWarnings() {
     kind: "ghost_warning",
     title: copy.title,
     body: copy.body,
-    url: copy.url,
+    url: "/friends",
   };
   const db = getDb();
   const rows = await db
@@ -144,6 +144,11 @@ export async function notifyGhostWarnings() {
     })
     .from(pushSubscriptions)
     .innerJoin(users, eq(users.id, pushSubscriptions.userId))
-    .where(and(isNull(users.deletedAt), lte(users.fame, 0)));
+    .where(
+      and(
+        isNull(users.deletedAt),
+        or(eq(users.isGhost, true), sql`${users.fame} <= 0`),
+      ),
+    );
   return sendToRows(rows, payload);
 }

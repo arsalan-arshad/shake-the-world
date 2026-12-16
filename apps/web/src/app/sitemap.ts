@@ -22,6 +22,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/aftershocks",
     "/spotlight",
     "/season",
+    "/friends",
+    "/propose",
     "/raid",
     "/boss",
     "/inventory",

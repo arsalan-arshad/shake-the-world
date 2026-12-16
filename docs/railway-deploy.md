@@ -46,6 +46,18 @@ Health: `/api/health` (web), `/health` (realtime). See [release-checklist.md](./
 | `AUTH_RESEND_KEY` / `AUTH_EMAIL_FROM` | Optional until Resend domain verified |
 | `ADMIN_BOOTSTRAP_EMAIL` | Seed/promote admin after first migrate |
 
+## Object storage (web) — screenshot proofs
+
+| Var | Notes |
+| --- | --- |
+| `S3_ENDPOINT` | Optional custom endpoint (Cloudflare R2, MinIO, etc.) |
+| `S3_REGION` | AWS region or `auto` for R2 |
+| `S3_BUCKET` | **Private** bucket for proof images |
+| `S3_ACCESS_KEY_ID` | Access key (Railway secret) |
+| `S3_SECRET_ACCESS_KEY` | Secret key (Railway secret) |
+
+Without these, honour/link proofs still work; screenshot presign returns `503 s3_unconfigured`. Run migration `0007_proof_friends_mod` after deploy.
+
 ## Migrate on deploy
 
 ```bash
