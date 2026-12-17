@@ -26,6 +26,9 @@ export function LitePlanet({ paused, className }: Props) {
   const skinKey = useGraphicsStore((s) => s.skinKey);
   const bossActive = useGraphicsStore((s) => s.bossActive);
   const bossHpRatio = useGraphicsStore((s) => s.bossHpRatio);
+  const quakeAmp = useGraphicsStore((s) => s.quakeAmp);
+  const quakeStartedAt = useGraphicsStore((s) => s.quakeStartedAt);
+  const quakeDurationMs = useGraphicsStore((s) => s.quakeDurationMs);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -150,6 +153,22 @@ export function LitePlanet({ paused, className }: Props) {
         }
       });
 
+      const qAge =
+        quakeStartedAt > 0
+          ? (now - quakeStartedAt) / Math.max(1, quakeDurationMs)
+          : 1;
+      const qEnv = quakeAmp * Math.max(0, 1 - qAge);
+      if (qEnv > 0.02) {
+        for (let ring = 0; ring < 3; ring++) {
+          const rr = r * (0.25 + qAge * 0.9 + ring * 0.12);
+          ctx.strokeStyle = `rgba(255,107,74,${0.35 * qEnv * (1 - ring * 0.25)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
       ctx.restore();
 
       ctx.strokeStyle = "rgba(126,200,255,0.25)";
@@ -181,7 +200,17 @@ export function LitePlanet({ paused, className }: Props) {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [paused, epicenterSlug, slopMask, skinKey, bossActive, bossHpRatio]);
+  }, [
+    paused,
+    epicenterSlug,
+    slopMask,
+    skinKey,
+    bossActive,
+    bossHpRatio,
+    quakeAmp,
+    quakeStartedAt,
+    quakeDurationMs,
+  ]);
 
   return (
     <canvas

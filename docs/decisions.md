@@ -50,7 +50,10 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Reveal empty-round:** `/api/rounds/latest/reveal` must not query uuid with `"latest"` (was live 500); client shows empty vs waiting states.
 - **History / leaderboards:** `/history`, `/history/[id]`, `/leaderboards` (cities / teams / players / history tabs).
 - **Onboarding / profile:** handle + city picker + rules checkbox; `/vote` redirects incomplete profiles to `/onboarding`.
-- Still deferred / ops-blocked: Socket JWT, Sentry, load test, hard retention purge, production schedule + Auth/S3/VAPID secrets on Railway.
+- **Socket JWT:** `GET /api/realtime/token` mints 60s HS256 with `AUTH_SECRET` / `NEXTAUTH_SECRET` (audience `stw-realtime`); realtime verifies when secret is set, soft-open otherwise.
+- **Orbs UI:** `/orbs` streaks + daily missions; `streak_bonus` milestones in CONFIG.
+- **Quake / Big Bang FX:** planet shader seismic rings + camera/bloom spike; Big Bang R3F shatter canvas.
+- Still deferred / ops-blocked: Sentry, load test, hard retention purge, production schedule + Auth/S3/VAPID secrets on Railway (mirror `AUTH_SECRET` onto realtime when ready).
 
 ## Phase 13 — Harden + release gate (scoped)
 

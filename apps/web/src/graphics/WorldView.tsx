@@ -79,7 +79,7 @@ export function WorldView() {
     };
   }, [setSlopMask, setSkinKey, setBossHpRatio, setBossActive]);
 
-  // Phase 6: socket/API reveal → window event → epicenter focus stub
+  // Phase 6 + FX polish: socket/API reveal → window event → quake uniforms
   useQuakeFx({ pollMs: 20_000 });
   useQuakeWindowEvent((fx) => {
     const name = fx.epicenter.name?.toLowerCase() ?? "";
@@ -88,7 +88,13 @@ export function WorldView() {
         c.name.toLowerCase() === name ||
         (fx.epicenter.cityId && c.slug === fx.epicenter.cityId),
     );
-    setEpicenterSlug(hit?.slug ?? null);
+    const slug = hit?.slug ?? null;
+    setEpicenterSlug(slug);
+    useGraphicsStore.getState().triggerQuake({
+      amp: fx.shakeAmp,
+      durationMs: fx.durationMs,
+      epicenterSlug: slug,
+    });
   });
 
   useEffect(() => {

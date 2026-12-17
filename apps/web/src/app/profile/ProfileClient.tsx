@@ -202,6 +202,7 @@ export function ProfileClient({
 
       <nav className={styles.links}>
         <Link href="/">Home</Link>
+        <Link href="/orbs">Orbs &amp; streaks</Link>
         <Link href="/vote">Vote</Link>
         <Link href="/friends">Friends</Link>
         <Link href="/relics">Relics</Link>

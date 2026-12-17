@@ -1,14 +1,34 @@
-import { Color, ShaderMaterial } from "three";
+import { Color, ShaderMaterial, Vector3 } from "three";
 
 const vertexShader = /* glsl */ `
+uniform float uTime;
+uniform float uQuakeAmp;
+uniform float uQuakeAge;
+uniform float uQuakeDuration;
+uniform vec3 uEpicenter;
+
 varying vec3 vNormal;
 varying vec3 vWorldPos;
 varying vec2 vUv;
+varying float vWave;
 
 void main() {
   vUv = uv;
   vNormal = normalize(normalMatrix * normal);
-  vec4 world = modelMatrix * vec4(position, 1.0);
+
+  vec3 pos = position;
+  float life = uQuakeDuration > 0.0
+    ? clamp(uQuakeAge / uQuakeDuration, 0.0, 1.0)
+    : 1.0;
+  float envelope = uQuakeAmp * (1.0 - life) * (1.0 - life);
+
+  /* Great-circle proxy on unit sphere. */
+  float ang = acos(clamp(dot(normalize(position), normalize(uEpicenter)), -1.0, 1.0));
+  float wave = sin(ang * 18.0 - uQuakeAge * 9.0) * exp(-ang * 2.2) * envelope;
+  pos += normal * wave * 0.045;
+  vWave = wave;
+
+  vec4 world = modelMatrix * vec4(pos, 1.0);
   vWorldPos = world.xyz;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
@@ -24,10 +44,15 @@ uniform vec3 uFault;
 uniform vec3 uLightDir;
 uniform float uSlopMask;
 uniform float uSkinMode; /* 0 default, 1 potato, 2 pink_sky, 3 hats */
+uniform float uQuakeAmp;
+uniform float uQuakeAge;
+uniform float uQuakeDuration;
+uniform vec3 uEpicenter;
 
 varying vec3 vNormal;
 varying vec3 vWorldPos;
 varying vec2 vUv;
+varying float vWave;
 
 /* Cheap hash / value noise — procedural continents, no textures. */
 float hash(vec2 p) {
@@ -104,6 +129,20 @@ void main() {
     : vec3(0.35, 0.55, 0.85);
   lit += fresCol * fresnel * 0.22;
 
+  /* Seismic rings + epicenter cracks (GDD quake FX). */
+  float life = uQuakeDuration > 0.0
+    ? clamp(uQuakeAge / uQuakeDuration, 0.0, 1.0)
+    : 1.0;
+  float qEnv = uQuakeAmp * (1.0 - life);
+  float ang = acos(clamp(dot(n, normalize(uEpicenter)), -1.0, 1.0));
+  float ring = abs(sin(ang * 22.0 - uQuakeAge * 10.0));
+  ring = smoothstep(0.82, 1.0, ring) * exp(-ang * 1.6) * qEnv;
+  float crack = (1.0 - smoothstep(0.0, 0.22 + uQuakeAmp * 0.18, ang))
+    * qEnv
+    * (0.45 + 0.55 * noise(sp * 40.0));
+  lit += uFault * (ring * 1.4 + crack * 1.8 + abs(vWave) * 4.0);
+  lit += vec3(1.0, 0.55, 0.25) * ring * 0.35;
+
   gl_FragColor = vec4(lit, 1.0);
 }
 `;
@@ -122,6 +161,10 @@ export function createPlanetMaterial() {
       uLightDir: { value: [0.55, 0.35, 0.75] },
       uSlopMask: { value: 0 },
       uSkinMode: { value: 0 },
+      uQuakeAmp: { value: 0 },
+      uQuakeAge: { value: 0 },
+      uQuakeDuration: { value: 1 },
+      uEpicenter: { value: new Vector3(0, 1, 0) },
     },
   });
 }

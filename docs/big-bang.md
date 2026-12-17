@@ -9,7 +9,7 @@
 ## Big Bang
 
 - Threshold **M ≥ 9.0**.
-- Cinematic ~20s (crack → shatter → flash → shockwave → fade → new planet), skippable; “survives” variant if below threshold.
+- Cinematic ~20s (crack → shatter → flash → shockwave → fade → new planet), skippable; “survives” variant if below threshold. UI: R3F shatter stage on `/big-bang` (deterministic timeline from `@stw/shared`).
 - Rollover (single txn, re-run safe): archive season, carry **25%** orbs, reset fame, grant one relic per Mega participant, new season + `planet_seed`.
 
 ## Surfaces

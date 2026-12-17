@@ -18,6 +18,7 @@ export const OrbReasonSchema = z.enum([
   "invite_creator",
   "invite_redeem",
   "self_revive",
+  "streak_bonus",
 ]);
 
 export type OrbReason = z.infer<typeof OrbReasonSchema>;

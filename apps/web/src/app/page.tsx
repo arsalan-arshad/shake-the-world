@@ -51,6 +51,9 @@ export default function Home() {
           <Link className={styles.secondary} href="/profile">
             Profile
           </Link>
+          <Link className={styles.secondary} href="/orbs">
+            Orbs
+          </Link>
           <Link className={styles.secondary} href="/friends">
             Friends
           </Link>

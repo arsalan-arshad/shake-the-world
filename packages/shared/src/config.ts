@@ -80,6 +80,13 @@ export const CONFIG = {
     inviteRedeemReward: 10,
     /** Max invite-creator orb credits per ISO week. */
     inviteWeeklyCap: 5,
+    /** Login-streak milestone orb bonuses (idempotent per streak day key). */
+    streakMilestones: [
+      { days: 3, reward: 5 },
+      { days: 7, reward: 15 },
+      { days: 14, reward: 30 },
+      { days: 28, reward: 50 },
+    ] as const,
   },
   friends: {
     /** Max pending outbound friend requests. */
