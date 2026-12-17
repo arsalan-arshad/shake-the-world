@@ -5,6 +5,7 @@ export type QualitySettings = {
   planetSegments: number;
   atmosphere: boolean;
   bloom: boolean;
+  noise: boolean;
   cityPointSize: number;
   shadows: boolean;
   antialias: boolean;
@@ -13,28 +14,31 @@ export type QualitySettings = {
 export const QUALITY_SETTINGS: Record<QualityTier, QualitySettings> = {
   high: {
     dpr: [1, 2],
-    planetSegments: 96,
+    planetSegments: 128,
     atmosphere: true,
     bloom: true,
-    cityPointSize: 0.07,
+    noise: true,
+    cityPointSize: 0.085,
     shadows: false,
     antialias: true,
   },
   mid: {
     dpr: [1, 1.5],
-    planetSegments: 64,
+    planetSegments: 80,
     atmosphere: true,
-    bloom: false,
-    cityPointSize: 0.06,
+    bloom: true,
+    noise: false,
+    cityPointSize: 0.07,
     shadows: false,
     antialias: true,
   },
   low: {
     dpr: 1,
-    planetSegments: 40,
-    atmosphere: false,
+    planetSegments: 48,
+    atmosphere: true,
     bloom: false,
-    cityPointSize: 0.055,
+    noise: false,
+    cityPointSize: 0.06,
     shadows: false,
     antialias: false,
   },

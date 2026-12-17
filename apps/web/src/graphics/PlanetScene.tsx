@@ -6,9 +6,10 @@ import {
   Bloom,
   ChromaticAberration,
   EffectComposer,
+  Noise,
   Vignette,
 } from "@react-three/postprocessing";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
 import { Vector2 } from "three";
 import { AlgorithmBoss } from "./AlgorithmBoss";
@@ -19,6 +20,8 @@ import { latLngToVector3 } from "./geo";
 import { PlanetMesh } from "./PlanetMesh";
 import { QUALITY_SETTINGS, type QualityTier } from "./quality";
 import { useGraphicsStore } from "./store";
+
+const VOID = "#04050D";
 
 type SceneProps = {
   quality: QualityTier;
@@ -53,9 +56,9 @@ function EpicenterFocus({ paused }: { paused: boolean }) {
     const shake = quakeAmp * Math.max(0, 1 - age);
     if (shake > 0.01) {
       const t = performance.now() * 0.04;
-      camera.position.x = basePos.current.x + Math.sin(t * 1.7) * shake * 0.08;
-      camera.position.y = basePos.current.y + Math.cos(t * 2.1) * shake * 0.06;
-      camera.position.z = basePos.current.z + Math.sin(t * 1.3) * shake * 0.04;
+      camera.position.x = basePos.current.x + Math.sin(t * 1.7) * shake * 0.1;
+      camera.position.y = basePos.current.y + Math.cos(t * 2.1) * shake * 0.075;
+      camera.position.z = basePos.current.z + Math.sin(t * 1.3) * shake * 0.05;
     }
     camera.lookAt(0, 0, 0);
   });
@@ -86,6 +89,7 @@ function ImpactFx({ quality }: { quality: QualityTier }) {
   const quakeDurationMs = useGraphicsStore((s) => s.quakeDurationMs);
   const [impact, setImpact] = useState(0);
   const offset = useMemo(() => new Vector2(0.0008, 0.0008), []);
+  const settings = QUALITY_SETTINGS[quality];
 
   useFrame(() => {
     const age =
@@ -96,20 +100,25 @@ function ImpactFx({ quality }: { quality: QualityTier }) {
     setImpact((prev) => (Math.abs(prev - next) > 0.01 ? next : prev));
   });
 
-  if (!QUALITY_SETTINGS[quality].bloom) return null;
+  if (!settings.bloom && !settings.noise) return null;
 
   offset.set(0.0008 * (1 + impact * 8), 0.0008 * (1 + impact * 8));
 
   return (
     <EffectComposer>
-      <Bloom
-        intensity={0.45 + impact * 1.4}
-        luminanceThreshold={0.55 - impact * 0.2}
-        luminanceSmoothing={0.4}
-        mipmapBlur
-      />
-      {impact > 0.08 ? <ChromaticAberration offset={offset} /> : null}
-      <Vignette offset={0.25} darkness={0.55 + impact * 0.25} />
+      {settings.bloom ? (
+        <Bloom
+          intensity={0.55 + impact * 1.6}
+          luminanceThreshold={0.48 - impact * 0.18}
+          luminanceSmoothing={0.35}
+          mipmapBlur
+        />
+      ) : null}
+      {settings.bloom && impact > 0.08 ? (
+        <ChromaticAberration offset={offset} />
+      ) : null}
+      {settings.noise ? <Noise opacity={0.035 + impact * 0.06} /> : null}
+      <Vignette offset={0.22} darkness={0.58 + impact * 0.28} />
     </EffectComposer>
   );
 }
@@ -136,17 +145,19 @@ function SceneContents({ quality, paused }: SceneProps) {
 
   return (
     <>
-      <color attach="background" args={["#050a12"]} />
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[4, 2, 3]} intensity={1.35} color="#e8f1ff" />
+      <color attach="background" args={[VOID]} />
+      <hemisphereLight args={["#8ec8ff", "#0a1520", 0.35]} />
+      <ambientLight intensity={0.12} />
+      <directionalLight position={[4.2, 2.4, 3.2]} intensity={1.55} color="#fff1e0" />
+      <directionalLight position={[-3, -1.2, -2]} intensity={0.22} color="#4a6cff" />
       <Stars
-        radius={80}
-        depth={40}
-        count={quality === "low" ? 400 : quality === "mid" ? 900 : 1600}
-        factor={3}
+        radius={90}
+        depth={48}
+        count={quality === "low" ? 500 : quality === "mid" ? 1100 : 2000}
+        factor={3.2}
         saturation={0}
         fade
-        speed={paused ? 0 : 0.4}
+        speed={paused ? 0 : 0.35}
       />
       <RotatingWorld quality={quality} paused={paused} />
       <AlgorithmBoss paused={paused} />
@@ -175,10 +186,6 @@ type PlanetCanvasProps = {
 export function PlanetCanvas({ quality, paused, className }: PlanetCanvasProps) {
   const settings = QUALITY_SETTINGS[quality];
 
-  useEffect(() => {
-    void useGraphicsStore.getState().epicenterSlug;
-  }, []);
-
   return (
     <Canvas
       className={className}
@@ -191,7 +198,7 @@ export function PlanetCanvas({ quality, paused, className }: PlanetCanvasProps) 
       camera={{ position: [0, 0.35, 2.85], fov: 42, near: 0.1, far: 200 }}
       frameloop={paused ? "demand" : "always"}
       onCreated={({ gl }) => {
-        gl.setClearColor("#050a12");
+        gl.setClearColor(VOID);
       }}
     >
       <Suspense fallback={null}>
