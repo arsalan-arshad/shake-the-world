@@ -90,6 +90,51 @@ function timelineForNewRound(dayKey?: string): RoundTimeline {
   return buildTimeline("production", { dayKey });
 }
 
+/**
+ * DB check `tasks_approved_requires_checklist` requires approved_by NOT NULL.
+ * Resolve bootstrap admin or create a durable system approver.
+ */
+async function resolveTaskApproverId(explicit?: string): Promise<string> {
+  if (explicit) return explicit;
+  const db = getDb();
+  const adminEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase();
+  if (adminEmail) {
+    const [byEmail] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, adminEmail))
+      .limit(1);
+    if (byEmail) return byEmail.id;
+  }
+  const [admin] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.role, "admin"))
+    .limit(1);
+  if (admin) return admin.id;
+
+  const systemEmail = "system-tasks@stw.local";
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, systemEmail))
+    .limit(1);
+  if (existing) return existing.id;
+
+  const [created] = await db
+    .insert(users)
+    .values({
+      email: systemEmail,
+      name: "STW System",
+      role: "admin",
+      ageGateOk: true,
+    })
+    .returning({ id: users.id });
+  if (!created) throw new Error("Failed to create system task approver");
+  console.log("[@stw/worker] created system task approver for demo tasks");
+  return created.id;
+}
+
 export async function ensureDemoApprovedTasks(adminUserId?: string) {
   const db = getDb();
   const approved = await db
@@ -102,6 +147,7 @@ export async function ensureDemoApprovedTasks(adminUserId?: string) {
     return approved.length;
   }
 
+  const approverId = await resolveTaskApproverId(adminUserId);
   const needed = CONFIG.rounds.optionsPerRound - approved.length;
   const samples = [
     {
@@ -136,9 +182,9 @@ export async function ensureDemoApprovedTasks(adminUserId?: string) {
       chkNoPhysicalHarm: true,
       chkNoCredentials: true,
       chkAdminReviewed: true,
-      approvedBy: adminUserId ?? null,
+      approvedBy: approverId,
       approvedAt: new Date(),
-      createdBy: adminUserId ?? null,
+      createdBy: approverId,
     });
   }
   return approved.length + samples.length;
