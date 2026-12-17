@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { desc, eq, inArray } from "drizzle-orm";
 import { cities, raidRounds, realWorldTargets, rounds, shakes } from "@stw/db";
-import { buildQuakeFx, quakeTitle } from "@stw/shared";
+import { buildQuakeFx, isUuid, quakeTitle } from "@stw/shared";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -11,15 +11,19 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function GET(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   const url = new URL(req.url);
-  const latest = url.searchParams.get("latest") === "1";
+  const wantLatest = url.searchParams.get("latest") === "1" || id === "latest";
   const db = getDb();
 
+  // Never pass non-UUID path segments (e.g. "latest") into a uuid column —
+  // Postgres throws and the route 500s (empty-round live probe).
   let round =
-    (
-      await db.select().from(rounds).where(eq(rounds.id, id)).limit(1)
-    )[0] ?? null;
+    !wantLatest && isUuid(id)
+      ? (
+          await db.select().from(rounds).where(eq(rounds.id, id)).limit(1)
+        )[0] ?? null
+      : null;
 
-  if (latest || id === "latest") {
+  if (wantLatest) {
     const [found] = await db
       .select()
       .from(rounds)
@@ -30,7 +34,13 @@ export async function GET(req: Request, ctx: Ctx) {
   }
 
   if (!round) {
-    return NextResponse.json({ error: "round_not_found" }, { status: 404 });
+    return NextResponse.json(
+      {
+        error: "round_not_found",
+        message: "No revealed shake yet — vote and Shake Hour must finish first.",
+      },
+      { status: 404 },
+    );
   }
 
   if (round.magnitude == null) {

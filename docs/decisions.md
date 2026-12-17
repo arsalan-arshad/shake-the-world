@@ -43,7 +43,14 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Invites:** Orb rewards for creator/redeemer; weekly creator cap via `invite_redemptions.week_key`.
 - **Trust:** `user.trust_score` starts at 0.2; spot-check reject and user reports adjust it.
 - **Moderation:** `/admin/moderation` queues for spot-check, reports, proposals, banned keywords. Proposal approve → draft task (checklist still required).
-- Still deferred from full Phase 13 canvas: Sentry, load test, hard proof retention purge, legal pages (owned elsewhere if in flight).
+- Still deferred from full Phase 13 canvas: Sentry, load test, hard proof retention purge (legal pages shipped in #18).
+
+## Remaining GDD polish (no launch secrets)
+
+- **Reveal empty-round:** `/api/rounds/latest/reveal` must not query uuid with `"latest"` (was live 500); client shows empty vs waiting states.
+- **History / leaderboards:** `/history`, `/history/[id]`, `/leaderboards` (cities / teams / players / history tabs).
+- **Onboarding / profile:** handle + city picker + rules checkbox; `/vote` redirects incomplete profiles to `/onboarding`.
+- Still deferred / ops-blocked: Socket JWT, Sentry, load test, hard retention purge, production schedule + Auth/S3/VAPID secrets on Railway.
 
 ## Phase 13 — Harden + release gate (scoped)
 

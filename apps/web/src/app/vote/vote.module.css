@@ -33,6 +33,11 @@
   color: color-mix(in oklab, var(--stw-foam) 70%, transparent);
 }
 
+.empty {
+  display: grid;
+  gap: 0.65rem;
+}
+
 .fogBanner {
   margin: 0;
   padding: 0.75rem 1rem;

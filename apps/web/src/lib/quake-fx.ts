@@ -7,6 +7,8 @@ import { SERVER_EVENTS, createRealtimeSocket } from "@/lib/realtime";
 
 export const QUAKE_WINDOW_EVENT = "stw:quake";
 
+export type QuakePollStatus = "loading" | "ready" | "empty" | "error";
+
 export function dispatchQuakeFx(payload: QuakeFxPayload) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
@@ -41,12 +43,24 @@ export function useQuakeFx(opts?: {
 }) {
   const [fx, setFx] = useState<QuakeFxPayload | null>(null);
   const [source, setSource] = useState<"socket" | "api" | null>(null);
+  const [status, setStatus] = useState<QuakePollStatus>("loading");
+  const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
+  const hasFxRef = useRef(false);
 
   useEffect(() => {
+    hasFxRef.current = false;
+    setFx(null);
+    setSource(null);
+    setStatus("loading");
+    setEmptyMessage(null);
+
     const apply = (payload: QuakeFxPayload, from: "socket" | "api") => {
+      hasFxRef.current = true;
       setFx(payload);
       setSource(from);
+      setStatus("ready");
+      setEmptyMessage(null);
       dispatchQuakeFx(payload);
     };
 
@@ -60,11 +74,28 @@ export function useQuakeFx(opts?: {
       const id = opts?.roundId ?? "latest";
       try {
         const res = await fetch(`/api/rounds/${id}/reveal`);
-        if (!res.ok) return;
+        if (cancelled) return;
+        if (res.status === 404) {
+          const body = (await res.json().catch(() => ({}))) as {
+            message?: string;
+          };
+          if (!hasFxRef.current) {
+            setStatus("empty");
+            setEmptyMessage(
+              body.message ??
+                "No revealed shake yet — vote and Shake Hour must finish first.",
+            );
+          }
+          return;
+        }
+        if (!res.ok) {
+          if (!hasFxRef.current) setStatus("error");
+          return;
+        }
         const data = (await res.json()) as { fx?: QuakeFxPayload };
         if (!cancelled && data.fx) apply(data.fx, "api");
       } catch {
-        /* ignore */
+        if (!cancelled && !hasFxRef.current) setStatus("error");
       }
     }
 
@@ -81,5 +112,5 @@ export function useQuakeFx(opts?: {
     };
   }, [opts?.roundId, opts?.pollMs]);
 
-  return { fx, source };
+  return { fx, source, status, emptyMessage };
 }
