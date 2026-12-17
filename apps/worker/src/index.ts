@@ -4,8 +4,15 @@ import { waitForDatabase } from "./db.js";
 import { createRedisConnection } from "./redis.js";
 import { createQueues } from "./queues.js";
 import { startRoundWorker, startSchedulerWorker } from "./processor.js";
-import { bindAftershockQueue } from "./round-service.js";
+import {
+  bindAftershockQueue,
+  createDailyRound,
+  ensureDemoApprovedTasks,
+  scheduleTransitionJobs,
+} from "./round-service.js";
 import { captureWorkerFatal, initWorkerSentry } from "./sentry.js";
+import type { Queue } from "bullmq";
+import type { RoundJob } from "./queues.js";
 
 const port = Number(process.env.PORT ?? process.env.WORKER_PORT ?? CONFIG.ports.worker);
 const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
@@ -72,6 +79,37 @@ async function requeueCreateRoundJobs(
   }
 }
 
+async function bootstrapRoundsInline(
+  roundsQueue: Queue<RoundJob>,
+) {
+  try {
+    await ensureDemoApprovedTasks();
+    const dayKeys =
+      preset === "production"
+        ? [
+            utcDayKeyFromDate(new Date()),
+            utcDayKeyFromDate(new Date(Date.now() + 24 * 60 * 60 * 1000)),
+          ]
+        : [undefined];
+    for (const dayKey of dayKeys) {
+      const result = await createDailyRound(dayKey);
+      await scheduleTransitionJobs(
+        roundsQueue,
+        result.round.id,
+        result.timeline,
+        result.round.status,
+      );
+      console.log(
+        `[@stw/worker] boot round dayKey=${result.round.dayKey} created=${result.created} id=${result.round.id} status=${result.round.status}`,
+      );
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[@stw/worker] boot round create failed: ${msg}`);
+    // Non-fatal — queue jobs / next deploy can retry.
+  }
+}
+
 async function main() {
   initWorkerSentry();
   // Postgres first — private Railway DNS can lag Redis/app boot.
@@ -101,6 +139,10 @@ async function main() {
   }
 
   await requeueCreateRoundJobs(rounds);
+
+  // Synchronous boot create — do not rely solely on BullMQ (failed job ids /
+  // Redis hiccups previously left production with zero rounds).
+  await bootstrapRoundsInline(rounds);
 
   // Production: daily tick at 23:00 UTC to create tomorrow's round
   if (preset === "production") {
