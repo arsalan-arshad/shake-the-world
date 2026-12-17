@@ -43,6 +43,17 @@ Email (Resend) is wired only in the Node Auth.js config with a Drizzle adapter �
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | web | Same as public key (client subscribe) |
 | `VAPID_SUBJECT` | worker | Optional `mailto:…` |
 
+### Observability (optional — leave blank until ready)
+
+| Var | Service | Notes |
+| --- | --- | --- |
+| `SENTRY_DSN` | web, worker, realtime | Server/Node DSN |
+| `NEXT_PUBLIC_SENTRY_DSN` | web | Optional if `SENTRY_DSN` already set |
+| `POSTHOG_KEY` or `NEXT_PUBLIC_POSTHOG_KEY` | web | PostHog project API key |
+| `POSTHOG_HOST` or `NEXT_PUBLIC_POSTHOG_HOST` | web | `https://us.i.posthog.com` or EU host |
+
+See [observability.md](./observability.md).
+
 ### Already wired
 
 - Domains: `stw.arsalandev.studio` → web, `ws.arsalandev.studio` → realtime

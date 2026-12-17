@@ -11,6 +11,7 @@
     "lint": "echo \"(worker) lint placeholder\""
   },
   "dependencies": {
+    "@sentry/node": "^11.28.0",
     "@stw/db": "workspace:*",
     "@stw/shared": "workspace:*",
     "bullmq": "^5.41.0",

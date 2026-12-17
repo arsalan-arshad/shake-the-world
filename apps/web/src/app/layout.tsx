@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AnalyticsShell } from "@/components/AnalyticsShell";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -41,7 +42,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        {children}
+        <AnalyticsShell>{children}</AnalyticsShell>
         <PwaRegister />
       </body>
     </html>

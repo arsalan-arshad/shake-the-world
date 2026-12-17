@@ -20,6 +20,7 @@ import {
 } from "./presence.js";
 import { recordTap } from "./taps.js";
 import { buildSnapshot, setCurrentRound } from "./snapshot.js";
+import { captureRealtimeFatal, initRealtimeSentry } from "./sentry.js";
 
 const port = Number(
   process.env.PORT ?? process.env.REALTIME_PORT ?? CONFIG.ports.realtime,
@@ -35,6 +36,7 @@ const corsOrigin = (
   .filter(Boolean);
 
 async function main() {
+  initRealtimeSentry();
   const redis = createRedis();
   const pubClient = redis.duplicate();
   const subClient = redis.duplicate();
@@ -226,7 +228,8 @@ async function main() {
   process.on("SIGINT", () => void shutdown());
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
   console.error("[@stw/realtime] fatal", err);
+  await captureRealtimeFatal(err);
   process.exit(1);
 });

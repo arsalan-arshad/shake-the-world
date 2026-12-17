@@ -8,6 +8,8 @@ export type StwSettings = {
   /** Include handle on share cards when true. */
   sharePrivate: boolean;
   notifications: boolean;
+  /** Product analytics (PostHog). Opt-out stays local. */
+  analytics: boolean;
 };
 
 const KEY = "stw:settings";
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: StwSettings = {
   forceLite: false,
   sharePrivate: false,
   notifications: false,
+  analytics: true,
 };
 
 export function loadSettings(): StwSettings {
