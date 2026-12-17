@@ -1,0 +1,132 @@
+.wrap {
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  max-width: 44rem;
+}
+
+.kicker {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  letter-spacing: -0.03em;
+}
+
+.sub {
+  margin: 0;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--stw-foam) 72%, transparent);
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: color-mix(in oklab, var(--stw-foam) 70%, transparent);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tab,
+.tabActive {
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 28%, transparent);
+  background: transparent;
+  color: var(--stw-foam);
+}
+
+.tabActive {
+  background: color-mix(in oklab, var(--stw-fault) 85%, #140804);
+  border-color: transparent;
+  color: #140804;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.65rem;
+  align-items: baseline;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 14%, transparent);
+  background: color-mix(in oklab, #000 18%, transparent);
+}
+
+.rank {
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, var(--stw-foam) 55%, transparent);
+}
+
+.name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.score {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--stw-fault);
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.team {
+  padding: 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--stw-foam) 18%, transparent);
+  background: color-mix(in oklab, #000 22%, transparent);
+}
+
+.team h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.links a {
+  color: var(--stw-foam);
+  text-underline-offset: 0.2em;
+}
+
+.historyLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.historyLink:hover .name {
+  text-decoration: underline;
+}

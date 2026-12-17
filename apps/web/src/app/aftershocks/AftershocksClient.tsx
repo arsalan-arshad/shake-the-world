@@ -110,7 +110,15 @@ export function AftershocksClient({ signedIn }: { signedIn: boolean }) {
       </p>
 
       {!data?.round ? (
-        <p className={styles.meta}>No revealed round yet — come back after Shake Hour.</p>
+        <>
+          <p className={styles.meta}>
+            No revealed round yet — come back after Shake Hour.
+          </p>
+          <p className={styles.meta}>
+            Aftershocks unlock when a shake hits M4+. Browse history or cast
+            today&apos;s vote while you wait.
+          </p>
+        </>
       ) : (
         <>
           <p className={styles.meta}>

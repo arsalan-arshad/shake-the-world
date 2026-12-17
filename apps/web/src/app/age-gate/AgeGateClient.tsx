@@ -28,7 +28,11 @@ export function AgeGateClient({ callbackUrl }: { callbackUrl: string }) {
         return;
       }
       // Full navigation so the next auth() call reloads ageGateOk from DB.
-      window.location.assign(callbackUrl || "/");
+      // Incomplete profiles go through onboarding (handle + city) next.
+      const next = callbackUrl || "/vote";
+      window.location.assign(
+        `/onboarding?callbackUrl=${encodeURIComponent(next)}`,
+      );
     } finally {
       setBusy(false);
     }

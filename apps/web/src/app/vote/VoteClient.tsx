@@ -190,9 +190,27 @@ export function VoteClient({ signedIn }: { signedIn: boolean }) {
       </p>
 
       {!round ? (
-        <p className={styles.meta}>
-          {data?.message ?? "No active round yet — check back soon."}
-        </p>
+        <div className={styles.empty}>
+          <p className={styles.meta}>
+            {data?.message ?? "No active round yet — check back soon."}
+          </p>
+          <p className={styles.meta}>
+            The daily vote opens when the worker schedule creates today&apos;s
+            round. Until then you can still read the rules or browse past
+            shakes.
+          </p>
+          <div className={styles.actions}>
+            <Link className={styles.btnGhost} href="/history">
+              Shake history
+            </Link>
+            <Link className={styles.btnGhost} href="/leaderboards">
+              Leaderboards
+            </Link>
+            <Link className={styles.btnGhost} href="/rules">
+              Rules
+            </Link>
+          </div>
+        </div>
       ) : (
         <>
           <p className={styles.meta}>

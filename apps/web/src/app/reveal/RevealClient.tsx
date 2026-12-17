@@ -17,7 +17,10 @@ type RealWorldReveal = {
 };
 
 export function RevealClient({ initialRoundId }: { initialRoundId: string | null }) {
-  const { fx, source } = useQuakeFx({ roundId: initialRoundId, pollMs: 12_000 });
+  const { fx, source, status, emptyMessage } = useQuakeFx({
+    roundId: initialRoundId,
+    pollMs: 12_000,
+  });
   const [shaking, setShaking] = useState(false);
   const [lastId, setLastId] = useState<string | null>(null);
   const [realWorld, setRealWorld] = useState<RealWorldReveal | null>(null);
@@ -67,6 +70,30 @@ export function RevealClient({ initialRoundId }: { initialRoundId: string | null
       <p className={styles.kicker}>Quake reveal</p>
       {fx ? (
         <RevealBody fx={fx} source={source} realWorld={realWorld} />
+      ) : status === "empty" ? (
+        <div className={styles.empty}>
+          <h1 className={styles.title}>No quake yet</h1>
+          <p className={styles.waiting}>
+            {emptyMessage ??
+              "No revealed shake yet — the daily round has not finished compute."}
+          </p>
+          <p className={styles.meta}>
+            When the worker schedule is running, vote → Shake Hour → proof →
+            reveal will fill this page automatically.
+          </p>
+          <div className={styles.actions}>
+            <Link className={styles.btn} href="/vote">
+              Today&apos;s Vote
+            </Link>
+            <Link className={styles.btnGhost} href="/history">
+              Shake history
+            </Link>
+          </div>
+        </div>
+      ) : status === "error" ? (
+        <p className={styles.waiting}>
+          Could not load reveal right now. Retrying…
+        </p>
       ) : (
         <p className={styles.waiting}>
           Waiting for today&apos;s magnitude… the planet holds still until
@@ -76,6 +103,8 @@ export function RevealClient({ initialRoundId }: { initialRoundId: string | null
       <nav className={styles.links}>
         <Link href="/">Home</Link>
         <Link href="/vote">Vote</Link>
+        <Link href="/history">History</Link>
+        <Link href="/leaderboards">Leaderboards</Link>
         <Link href="/aftershocks">Aftershocks</Link>
         <Link href="/shake">Shake Hour</Link>
         <Link href="/raid">Unfollow Raid</Link>

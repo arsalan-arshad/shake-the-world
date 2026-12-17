@@ -20,17 +20,23 @@ export default function Home() {
           {CONFIG.domains.web} / {CONFIG.domains.ws}
         </p>
         <div className={styles.cta}>
-          <a className={styles.primary} href="/sign-in">
-            Sign in
-          </a>
-          <a className={styles.secondary} href="/vote">
+          <a className={styles.primary} href="/vote">
             Today&apos;s Vote
+          </a>
+          <a className={styles.secondary} href="/sign-in">
+            Sign in
           </a>
           <a className={styles.secondary} href="/shake">
             Shake Hour
           </a>
           <a className={styles.secondary} href="/reveal">
             Reveal
+          </a>
+          <a className={styles.secondary} href="/history">
+            History
+          </a>
+          <a className={styles.secondary} href="/leaderboards">
+            Leaderboards
           </a>
           <a className={styles.secondary} href="/aftershocks">
             Aftershocks
@@ -40,6 +46,9 @@ export default function Home() {
           </a>
           <a className={styles.secondary} href="/season">
             Season
+          </a>
+          <a className={styles.secondary} href="/profile">
+            Profile
           </a>
           <a className={styles.secondary} href="/friends">
             Friends

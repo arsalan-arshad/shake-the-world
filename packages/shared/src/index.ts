@@ -187,3 +187,11 @@ export {
   clampAftershockParentBonus,
   applyAftershockMagnitude,
 } from "./aftershocks.js";
+export { isUuid } from "./ids.js";
+export {
+  HandleSchema,
+  ProfileUpdateSchema,
+  type ProfileUpdateInput,
+  profileComplete,
+} from "./profile.js";
+
