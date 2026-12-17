@@ -24,10 +24,11 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
+  /* favicon.ico, icon.png, apple-icon.png in app/ — Next file-based metadata */
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a2a4a",
+  themeColor: "#04050D",
   width: "device-width",
   initialScale: 1,
 };
