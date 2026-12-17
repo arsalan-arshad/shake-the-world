@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CONFIG } from "@stw/shared";
 import { RealtimeStatus } from "@/components/RealtimeStatus";
 import { WorldView } from "@/graphics";
@@ -20,72 +21,72 @@ export default function Home() {
           {CONFIG.domains.web} / {CONFIG.domains.ws}
         </p>
         <div className={styles.cta}>
-          <a className={styles.primary} href="/vote">
+          <Link className={styles.primary} href="/vote">
             Today&apos;s Vote
-          </a>
-          <a className={styles.secondary} href="/sign-in">
+          </Link>
+          <Link className={styles.secondary} href="/sign-in">
             Sign in
-          </a>
-          <a className={styles.secondary} href="/shake">
+          </Link>
+          <Link className={styles.secondary} href="/shake">
             Shake Hour
-          </a>
-          <a className={styles.secondary} href="/reveal">
+          </Link>
+          <Link className={styles.secondary} href="/reveal">
             Reveal
-          </a>
-          <a className={styles.secondary} href="/history">
+          </Link>
+          <Link className={styles.secondary} href="/history">
             History
-          </a>
-          <a className={styles.secondary} href="/leaderboards">
+          </Link>
+          <Link className={styles.secondary} href="/leaderboards">
             Leaderboards
-          </a>
-          <a className={styles.secondary} href="/aftershocks">
+          </Link>
+          <Link className={styles.secondary} href="/aftershocks">
             Aftershocks
-          </a>
-          <a className={styles.secondary} href="/spotlight">
+          </Link>
+          <Link className={styles.secondary} href="/spotlight">
             Spotlight
-          </a>
-          <a className={styles.secondary} href="/season">
+          </Link>
+          <Link className={styles.secondary} href="/season">
             Season
-          </a>
-          <a className={styles.secondary} href="/profile">
+          </Link>
+          <Link className={styles.secondary} href="/profile">
             Profile
-          </a>
-          <a className={styles.secondary} href="/friends">
+          </Link>
+          <Link className={styles.secondary} href="/friends">
             Friends
-          </a>
-          <a className={styles.secondary} href="/propose">
+          </Link>
+          <Link className={styles.secondary} href="/propose">
             Propose
-          </a>
-          <a className={styles.secondary} href="/raid">
+          </Link>
+          <Link className={styles.secondary} href="/raid">
             Unfollow Raid
-          </a>
-          <a className={styles.secondary} href="/boss">
+          </Link>
+          <Link className={styles.secondary} href="/boss">
             Algorithm
-          </a>
-          <a className={styles.secondary} href="/inventory">
+          </Link>
+          <Link className={styles.secondary} href="/inventory">
             Inventory
-          </a>
-          <a className={styles.secondary} href="/big-bang">
+          </Link>
+          <Link className={styles.secondary} href="/big-bang">
             Mega Shake
-          </a>
-          <a className={styles.secondary} href="/relics">
+          </Link>
+          <Link className={styles.secondary} href="/relics">
             Relics
-          </a>
-          <a className={styles.secondary} href="/settings">
+          </Link>
+          <Link className={styles.secondary} href="/settings">
             Settings
-          </a>
-          <a className={styles.secondary} href="/rules">
+          </Link>
+          <Link className={styles.secondary} href="/rules">
             Rules
-          </a>
-          <a className={styles.secondary} href="/terms">
+          </Link>
+          <Link className={styles.secondary} href="/terms">
             Terms
-          </a>
-          <a className={styles.secondary} href="/privacy">
+          </Link>
+          <Link className={styles.secondary} href="/privacy">
             Privacy
-          </a>
-          <a className={styles.secondary} href="/admin">
+          </Link>
+          <Link className={styles.secondary} href="/admin">
             Admin
-          </a>
+          </Link>
           <a
             className={styles.secondary}
             href="https://github.com/arsalan-arshad/shake-the-world"
