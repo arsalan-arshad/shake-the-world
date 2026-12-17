@@ -92,7 +92,7 @@ function buildEmailProviders() {
       apiKey,
       from,
       async sendVerificationRequest(params) {
-        const { identifier: to, provider, url, theme } = params;
+        const { identifier: to, provider, url } = params;
         const { host } = new URL(url);
         const res = await fetch("https://api.resend.com/emails", {
           method: "POST",
