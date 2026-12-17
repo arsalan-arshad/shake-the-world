@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
 
 const revision = process.env.RAILWAY_GIT_COMMIT_SHA ?? crypto.randomUUID();
@@ -36,6 +37,17 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@stw/shared", "@stw/db", "three"],
   output: "standalone",
   serverExternalPackages: ["postgres", "ioredis"],
+  // Allow Railway to set POSTHOG_KEY / SENTRY_DSN without NEXT_PUBLIC_ prefix.
+  env: {
+    NEXT_PUBLIC_SENTRY_DSN:
+      process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN || "",
+    NEXT_PUBLIC_POSTHOG_KEY:
+      process.env.NEXT_PUBLIC_POSTHOG_KEY || process.env.POSTHOG_KEY || "",
+    NEXT_PUBLIC_POSTHOG_HOST:
+      process.env.NEXT_PUBLIC_POSTHOG_HOST ||
+      process.env.POSTHOG_HOST ||
+      "https://us.i.posthog.com",
+  },
   async headers() {
     return [
       {
@@ -46,4 +58,18 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSerwist(nextConfig);
+const withSerwistConfig = withSerwist(nextConfig);
+
+const sentryAuth = Boolean(process.env.SENTRY_AUTH_TOKEN);
+
+export default withSentryConfig(withSerwistConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+  telemetry: false,
+  sourcemaps: {
+    disable: !sentryAuth,
+  },
+  widenClientFileUpload: sentryAuth,
+});

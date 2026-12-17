@@ -126,6 +126,14 @@ export function SettingsClient() {
           onChange={(e) => void onNotifications(e.target.checked)}
         />
       </label>
+      <label className={styles.row}>
+        <span>Product analytics</span>
+        <input
+          type="checkbox"
+          checked={s.analytics}
+          onChange={(e) => update({ analytics: e.target.checked })}
+        />
+      </label>
       {pushMsg ? <p className={styles.muted}>{pushMsg}</p> : null}
 
       <div className={styles.row}>
@@ -149,7 +157,9 @@ export function SettingsClient() {
 
       <p className={styles.muted}>
         Share cards default to public (no handle). API and WebSocket traffic are
-        never cached by the PWA.
+        never cached by the PWA. Product analytics (when configured) uses your
+        account id only — no emails in event payloads. See{" "}
+        <Link href="/privacy">Privacy</Link>.
       </p>
 
       <button className={styles.danger} type="button" onClick={clearLocal}>

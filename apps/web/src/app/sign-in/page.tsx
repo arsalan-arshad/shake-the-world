@@ -1,5 +1,9 @@
 import { auth, signIn } from "@/auth";
 import { redirect } from "next/navigation";
+import {
+  GoogleSignInButton,
+  MagicLinkSignInButton,
+} from "./SignInActions";
 import styles from "./sign-in.module.css";
 
 export default async function SignInPage({
@@ -52,9 +56,7 @@ export default async function SignInPage({
             await signIn("google", { redirectTo: callbackUrl });
           }}
         >
-          <button className={styles.primary} type="submit">
-            Continue with Google
-          </button>
+          <GoogleSignInButton />
         </form>
       ) : null}
 
@@ -77,9 +79,7 @@ export default async function SignInPage({
               placeholder="you@example.com"
             />
           </label>
-          <button className={styles.secondary} type="submit">
-            Email magic link
-          </button>
+          <MagicLinkSignInButton />
         </form>
       ) : null}
     </main>

@@ -43,7 +43,7 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Invites:** Orb rewards for creator/redeemer; weekly creator cap via `invite_redemptions.week_key`.
 - **Trust:** `user.trust_score` starts at 0.2; spot-check reject and user reports adjust it.
 - **Moderation:** `/admin/moderation` queues for spot-check, reports, proposals, banned keywords. Proposal approve → draft task (checklist still required).
-- Still deferred from full Phase 13 canvas: Sentry, load test, hard proof retention purge (legal pages shipped in #18).
+- Still deferred from full Phase 13 canvas: load test, hard proof retention purge (legal pages shipped in #18). Sentry + PostHog wired env-gated — see `docs/observability.md`.
 
 ## Remaining GDD polish (no launch secrets)
 
@@ -53,7 +53,7 @@ Short log of choices made when design pack docs were silent or unavailable.
 - **Socket JWT:** `GET /api/realtime/token` mints 60s HS256 with `AUTH_SECRET` / `NEXTAUTH_SECRET` (audience `stw-realtime`); realtime verifies when secret is set, soft-open otherwise.
 - **Orbs UI:** `/orbs` streaks + daily missions; `streak_bonus` milestones in CONFIG.
 - **Quake / Big Bang FX:** planet shader seismic rings + camera/bloom spike; Big Bang R3F shatter canvas.
-- Still deferred / ops-blocked: Sentry, load test, hard retention purge, production schedule + Auth/S3/VAPID secrets on Railway (mirror `AUTH_SECRET` onto realtime when ready).
+- Still deferred / ops-blocked: load test, hard retention purge, production schedule + Auth/S3/VAPID secrets on Railway (mirror `AUTH_SECRET` onto realtime when ready). Sentry/PostHog DSNs keys optional until Arsalan creates projects.
 
 ## Phase 13 — Harden + release gate (scoped)
 

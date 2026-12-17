@@ -5,6 +5,7 @@ import { createRedisConnection } from "./redis.js";
 import { createQueues } from "./queues.js";
 import { startRoundWorker, startSchedulerWorker } from "./processor.js";
 import { bindAftershockQueue } from "./round-service.js";
+import { captureWorkerFatal, initWorkerSentry } from "./sentry.js";
 
 const port = Number(process.env.PORT ?? process.env.WORKER_PORT ?? CONFIG.ports.worker);
 const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
@@ -72,6 +73,7 @@ async function requeueCreateRoundJobs(
 }
 
 async function main() {
+  initWorkerSentry();
   // Postgres first — private Railway DNS can lag Redis/app boot.
   await waitForDatabase();
   dbOk = true;
@@ -158,7 +160,8 @@ async function main() {
   });
 }
 
-main().catch((err) => {
+main().catch(async (err) => {
   console.error("[@stw/worker] fatal", err);
+  await captureWorkerFatal(err);
   process.exit(1);
 });

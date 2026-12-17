@@ -34,6 +34,15 @@ export default function PrivacyPage() {
         manual purge.
       </p>
 
+      <h2 className={styles.h2}>Analytics &amp; errors</h2>
+      <p className={styles.p}>
+        When configured, we use PostHog for product analytics (pageviews and
+        key game actions such as vote, shake, proof, and sign-in) and Sentry for
+        error monitoring. Event payloads avoid emails and names; authenticated
+        players may be identified by account id only. You can turn off product
+        analytics under Settings → Product analytics.
+      </p>
+
       <h2 className={styles.h2}>Sharing</h2>
       <p className={styles.p}>
         Share cards and public planet views show game results. We do not sell

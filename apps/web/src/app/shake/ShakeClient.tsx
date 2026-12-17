@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AnalyticsEvents, track } from "@/lib/analytics";
 import { prepareScreenshot } from "@/lib/image-prep";
 import styles from "./shake.module.css";
 
@@ -106,6 +107,10 @@ export function ShakeClient({
       setError(json.error ?? "Failed");
       return;
     }
+    track(AnalyticsEvents.shake, {
+      round_id: roundId,
+      late_join: Boolean(json.lateJoin),
+    });
     setMsg(json.lateJoin ? "Marked (late join — half trust on proof)" : "Marked — I did it");
     await refresh(roundId);
   }
@@ -178,6 +183,11 @@ export function ShakeClient({
       if (!res.ok) {
         throw new Error(json.error ?? "Proof failed");
       }
+      track(AnalyticsEvents.proof, {
+        round_id: roundId,
+        kind,
+        late: Boolean(json.proof?.late),
+      });
       setMsg(
         `Proof accepted · trust ${json.proof.trustWeight}${json.proof.late ? " (late)" : ""}`,
       );

@@ -85,6 +85,19 @@ pnpm --filter @stw/db seed
 
 Against Railway Postgres (private network from services, or TCP proxy for ops from CI/agents).
 
+## Observability (optional)
+
+Sentry + PostHog are env-gated. Full checklist: [observability.md](./observability.md).
+
+| Var | Service | Purpose |
+| --- | --- | --- |
+| `SENTRY_DSN` | web, worker, realtime | Error monitoring DSN |
+| `NEXT_PUBLIC_SENTRY_DSN` | web | Browser DSN (optional if `SENTRY_DSN` set) |
+| `POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_KEY` | web | Product analytics project key |
+| `POSTHOG_HOST` / `NEXT_PUBLIC_POSTHOG_HOST` | web | e.g. `https://us.i.posthog.com` |
+
+Leave blank until projects exist — SDKs no-op without values.
+
 ## Build commands (already on service instances)
 
 - web: `pnpm --filter @stw/shared build && pnpm --filter @stw/web build`

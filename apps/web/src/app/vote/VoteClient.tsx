@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AnalyticsEvents, track } from "@/lib/analytics";
 import styles from "./vote.module.css";
 
 type Option = {
@@ -120,6 +121,10 @@ export function VoteClient({ signedIn }: { signedIn: boolean }) {
         setError(json.error ?? "Vote failed");
         return;
       }
+      track(AnalyticsEvents.vote, {
+        round_id: data.round.id,
+        changed: Boolean(json.changed),
+      });
       setMsg(
         json.changed
           ? "Vote switched — keep tugging until voting ends."
