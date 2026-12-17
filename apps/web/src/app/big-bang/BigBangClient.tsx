@@ -1,10 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { bigBangTimeline, survivesTimeline } from "@stw/shared";
 import { ShareCardButton } from "@/components/ShareCardButton";
 import styles from "./big-bang.module.css";
+
+const BigBangCanvas = dynamic(
+  () => import("@/graphics/BigBangScene").then((m) => m.BigBangCanvas),
+  { ssr: false, loading: () => <div className={styles.stageFallback} /> },
+);
 
 type Payload = {
   season: {
@@ -116,31 +122,11 @@ export function BigBangClient() {
       ) : null}
 
       <div className={styles.stage} aria-label="Big Bang cinematic">
-        <div
-          className={styles.planet}
-          style={{
-            transform: `scale(${1 + frame.shardBurst * 0.8})`,
-            opacity: frame.phase === "fade" || frame.phase === "new_planet" ? 0.2 : 1,
-          }}
+        <BigBangCanvas
+          frame={frame}
+          shardCount={shardCount}
+          className={styles.canvas}
         />
-        {Array.from({ length: shardCount }).map((_, i) => {
-          const ang = (i / shardCount) * Math.PI * 2;
-          const dist = 20 + frame.shardBurst * 90;
-          return (
-            <span
-              key={i}
-              className={styles.shard}
-              style={{
-                left: `calc(50% + ${Math.cos(ang) * dist}px)`,
-                top: `calc(50% + ${Math.sin(ang) * dist}px)`,
-                opacity: frame.shardBurst,
-              }}
-            />
-          );
-        })}
-        {frame.flash > 0.05 ? (
-          <div className={styles.flash} style={{ opacity: frame.flash * 0.85 }} />
-        ) : null}
       </div>
       <p className={styles.muted}>
         Phase: {frame.phase} · {Math.round(progress * 100)}%

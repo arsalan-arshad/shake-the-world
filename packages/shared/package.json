@@ -18,7 +18,7 @@
     "check": "tsc -p tsconfig.json --noEmit",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
     "lint": "echo \"(shared) lint placeholder\"",
-    "test": "tsx src/magnitude.test.ts && tsx src/heist.test.ts && tsx src/real-world.test.ts && tsx src/boss.test.ts && tsx src/dares.test.ts && tsx src/big-bang.test.ts && tsx src/push.test.ts && tsx src/rate-limit.test.ts && tsx src/friends.test.ts && tsx src/moderation.test.ts && tsx src/ids.test.ts && tsx src/profile.test.ts && tsx src/aftershocks.test.ts",
+    "test": "tsx src/magnitude.test.ts && tsx src/heist.test.ts && tsx src/real-world.test.ts && tsx src/boss.test.ts && tsx src/dares.test.ts && tsx src/big-bang.test.ts && tsx src/push.test.ts && tsx src/rate-limit.test.ts && tsx src/friends.test.ts && tsx src/moderation.test.ts && tsx src/ids.test.ts && tsx src/profile.test.ts && tsx src/aftershocks.test.ts && tsx src/realtime-token.test.ts && tsx src/streaks.test.ts",
     "prepare": "pnpm run build"
   },
   "dependencies": {

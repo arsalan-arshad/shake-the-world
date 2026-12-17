@@ -29,7 +29,7 @@ Live targets (already attached on Railway):
 | `AUTH_RESEND_KEY` | web | Resend API key for magic link |
 | `AUTH_EMAIL_FROM` | web | Already set (`noreply@stw.arsalandev.studio`) — verify domain in Resend |
 
-`AUTH_SECRET` / `NEXTAUTH_SECRET` / `AUTH_URL` are already set.
+`AUTH_SECRET` / `NEXTAUTH_SECRET` / `AUTH_URL` are already set on web. Mirror `AUTH_SECRET` onto **realtime** so Socket JWT enforcement is hard-on (soft-open until then).
 
 ### Web Push (optional until you want notifications)
 

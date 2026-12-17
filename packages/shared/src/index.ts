@@ -47,6 +47,22 @@ export {
   type StwBusEvent,
 } from "./realtime.js";
 export {
+  REALTIME_TOKEN_TTL_SEC,
+  REALTIME_TOKEN_AUD,
+  RealtimeTokenPayloadSchema,
+  type RealtimeTokenPayload,
+  resolveAuthSecret,
+} from "./realtime-token.js";
+export {
+  DAILY_MISSIONS,
+  type MissionId,
+  type MissionDef,
+  computeLoginStreak,
+  prevUtcDayKey,
+  streakMilestoneFor,
+  missionProgress,
+} from "./streaks.js";
+export {
   ProofKindSchema,
   type ProofKind,
   PROOF_TRUST,

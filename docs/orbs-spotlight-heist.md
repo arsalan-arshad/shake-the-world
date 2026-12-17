@@ -9,6 +9,7 @@ Append-only `orb_ledger` + `user.orb_balance` updated in the same transaction (`
 | Reason | Delta | When |
 | --- | --- | --- |
 | `daily_login` | +5 | First `GET /api/me/orbs` per UTC day |
+| `streak_bonus` | +5/+15/+30/+50 | Login streak milestones at 3 / 7 / 14 / 28 days |
 | `vote` | +2 | First vote in a round |
 | `proof` | +8 | First proof in a round |
 | `swing` | −N | Last 30 min of voting; weight = √N |
@@ -16,6 +17,10 @@ Append-only `orb_ledger` + `user.orb_balance` updated in the same transaction (`
 | `heist_entry` | −5 | Start Star Catcher |
 | `heist_win` | +25 | Server-validated steal |
 | `mc_bonus` | +15 | Awarded Main Character on reveal |
+
+## Streaks & missions UI
+
+`/orbs` — balance, login streak + milestones, daily missions (check-in / vote / proof / aftershock), and recent ledger. `GET /api/me/orbs` returns `streak` + `missions` alongside the ledger.
 
 ## Swings
 

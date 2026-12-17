@@ -2,9 +2,15 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Stars } from "@react-three/drei";
-import { EffectComposer, Bloom } from "@react-three/postprocessing";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import {
+  Bloom,
+  ChromaticAberration,
+  EffectComposer,
+  Vignette,
+} from "@react-three/postprocessing";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { Vector2 } from "three";
 import { AlgorithmBoss } from "./AlgorithmBoss";
 import { Atmosphere } from "./Atmosphere";
 import { CityLights } from "./CityLights";
@@ -21,7 +27,11 @@ type SceneProps = {
 
 function EpicenterFocus({ paused }: { paused: boolean }) {
   const epicenterSlug = useGraphicsStore((s) => s.epicenterSlug);
+  const quakeAmp = useGraphicsStore((s) => s.quakeAmp);
+  const quakeStartedAt = useGraphicsStore((s) => s.quakeStartedAt);
+  const quakeDurationMs = useGraphicsStore((s) => s.quakeDurationMs);
   const { camera } = useThree();
+  const basePos = useRef(camera.position.clone());
   const target = useMemo(() => {
     if (!epicenterSlug) return null;
     const city = CITY_MARKERS.find((c) => c.slug === epicenterSlug);
@@ -30,12 +40,78 @@ function EpicenterFocus({ paused }: { paused: boolean }) {
   }, [epicenterSlug]);
 
   useFrame((_, delta) => {
-    if (paused || !target) return;
-    camera.position.lerp(target, 1 - Math.exp(-delta * 1.4));
+    if (paused) return;
+    if (target) {
+      camera.position.lerp(target, 1 - Math.exp(-delta * 1.4));
+      basePos.current.copy(camera.position);
+    }
+
+    const age =
+      quakeStartedAt > 0
+        ? (performance.now() - quakeStartedAt) / Math.max(1, quakeDurationMs)
+        : 1;
+    const shake = quakeAmp * Math.max(0, 1 - age);
+    if (shake > 0.01) {
+      const t = performance.now() * 0.04;
+      camera.position.x = basePos.current.x + Math.sin(t * 1.7) * shake * 0.08;
+      camera.position.y = basePos.current.y + Math.cos(t * 2.1) * shake * 0.06;
+      camera.position.z = basePos.current.z + Math.sin(t * 1.3) * shake * 0.04;
+    }
     camera.lookAt(0, 0, 0);
   });
 
   return null;
+}
+
+function QuakeDecay({ paused }: { paused: boolean }) {
+  const clearQuake = useGraphicsStore((s) => s.clearQuake);
+  const quakeStartedAt = useGraphicsStore((s) => s.quakeStartedAt);
+  const quakeDurationMs = useGraphicsStore((s) => s.quakeDurationMs);
+  const bloomBoost = useGraphicsStore((s) => s.bloomBoost);
+
+  useFrame(() => {
+    if (paused || quakeStartedAt <= 0) return;
+    const age = performance.now() - quakeStartedAt;
+    if (age > quakeDurationMs + 200 && bloomBoost > 0) {
+      clearQuake();
+    }
+  });
+
+  return null;
+}
+
+function ImpactFx({ quality }: { quality: QualityTier }) {
+  const bloomBoost = useGraphicsStore((s) => s.bloomBoost);
+  const quakeStartedAt = useGraphicsStore((s) => s.quakeStartedAt);
+  const quakeDurationMs = useGraphicsStore((s) => s.quakeDurationMs);
+  const [impact, setImpact] = useState(0);
+  const offset = useMemo(() => new Vector2(0.0008, 0.0008), []);
+
+  useFrame(() => {
+    const age =
+      quakeStartedAt > 0
+        ? (performance.now() - quakeStartedAt) / Math.max(1, quakeDurationMs)
+        : 1;
+    const next = bloomBoost * Math.max(0, 1 - age);
+    setImpact((prev) => (Math.abs(prev - next) > 0.01 ? next : prev));
+  });
+
+  if (!QUALITY_SETTINGS[quality].bloom) return null;
+
+  offset.set(0.0008 * (1 + impact * 8), 0.0008 * (1 + impact * 8));
+
+  return (
+    <EffectComposer>
+      <Bloom
+        intensity={0.45 + impact * 1.4}
+        luminanceThreshold={0.55 - impact * 0.2}
+        luminanceSmoothing={0.4}
+        mipmapBlur
+      />
+      {impact > 0.08 ? <ChromaticAberration offset={offset} /> : null}
+      <Vignette offset={0.25} darkness={0.55 + impact * 0.25} />
+    </EffectComposer>
+  );
 }
 
 function RotatingWorld({ quality, paused }: SceneProps) {
@@ -56,7 +132,7 @@ function RotatingWorld({ quality, paused }: SceneProps) {
 }
 
 function SceneContents({ quality, paused }: SceneProps) {
-  const settings = QUALITY_SETTINGS[quality];
+  const quakeAmp = useGraphicsStore((s) => s.quakeAmp);
 
   return (
     <>
@@ -75,25 +151,17 @@ function SceneContents({ quality, paused }: SceneProps) {
       <RotatingWorld quality={quality} paused={paused} />
       <AlgorithmBoss paused={paused} />
       <EpicenterFocus paused={paused} />
+      <QuakeDecay paused={paused} />
       <OrbitControls
         enablePan={false}
         enableZoom
         minDistance={2.1}
         maxDistance={5.5}
-        autoRotate={!paused}
+        autoRotate={!paused && quakeAmp < 0.15}
         autoRotateSpeed={0.25}
         rotateSpeed={0.55}
       />
-      {settings.bloom ? (
-        <EffectComposer>
-          <Bloom
-            intensity={0.45}
-            luminanceThreshold={0.55}
-            luminanceSmoothing={0.4}
-            mipmapBlur
-          />
-        </EffectComposer>
-      ) : null}
+      <ImpactFx quality={quality} />
     </>
   );
 }
@@ -108,7 +176,6 @@ export function PlanetCanvas({ quality, paused, className }: PlanetCanvasProps) 
   const settings = QUALITY_SETTINGS[quality];
 
   useEffect(() => {
-    // Warm store epicenter stub so Phase 6 can call setEpicenterSlug.
     void useGraphicsStore.getState().epicenterSlug;
   }, []);
 

@@ -22,6 +22,7 @@
     "@types/three": "^0.187.0",
     "drizzle-orm": "^0.40.1",
     "ioredis": "^5.6.0",
+    "jose": "^6.3.1",
     "next": "15.2.9",
     "next-auth": "5.0.0-beta.32",
     "postprocessing": "^6.39.6",

@@ -40,7 +40,7 @@ Health: `/api/health` (web), `/health` (realtime). See [release-checklist.md](./
 | --- | --- |
 | `DATABASE_URL` | Ref to Postgres private URL |
 | `REDIS_URL` | `redis://:${{Redis.REDIS_PASSWORD}}@${{Redis.RAILWAY_PRIVATE_DOMAIN}}:6379` (password-only AUTH; no `default` user) |
-| `AUTH_SECRET` | Prefer Auth.js v5 name (also keep `NEXTAUTH_SECRET`) |
+| `AUTH_SECRET` | Prefer Auth.js v5 name (also keep `NEXTAUTH_SECRET`). Mirror the same value on **realtime** so Socket JWT verify works. |
 | `AUTH_URL` | Public web origin |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Optional until Google OAuth app created |
 | `AUTH_RESEND_KEY` / `AUTH_EMAIL_FROM` | Optional until Resend domain verified |

@@ -10,6 +10,7 @@ import {
   TapEventSchema,
   type StwBusEvent,
 } from "@stw/shared";
+import { authSecretConfigured, verifyRealtimeToken } from "./auth.js";
 import { createRedis } from "./redis.js";
 import {
   heartbeatPresence,
@@ -73,6 +74,33 @@ async function main() {
 
   io.adapter(createAdapter(pubClient, subClient));
 
+  const requireJwt = authSecretConfigured();
+  if (!requireJwt) {
+    console.warn(
+      "[@stw/realtime] AUTH_SECRET / NEXTAUTH_SECRET unset — socket JWT soft-open",
+    );
+  }
+
+  io.use(async (socket, next) => {
+    const token =
+      (socket.handshake.auth as { token?: unknown } | undefined)?.token ??
+      socket.handshake.query?.token;
+    const verified = await verifyRealtimeToken(token);
+    if (verified) {
+      socket.data.userId = verified.userId;
+      socket.data.guest = verified.guest;
+      next();
+      return;
+    }
+    if (!requireJwt) {
+      socket.data.userId = null;
+      socket.data.guest = true;
+      next();
+      return;
+    }
+    next(new Error("unauthorized"));
+  });
+
   // Cross-service bus (worker/web → realtime)
   await busSub.subscribe(STW_EVENTS_CHANNEL);
   busSub.on("message", (channel, raw) => {
@@ -110,6 +138,8 @@ async function main() {
       service: "realtime",
       serverTime: Date.now(),
       message: "Shake the World realtime",
+      userId: socket.data.userId ?? null,
+      guest: Boolean(socket.data.guest),
     });
 
     socket.on(CLIENT_EVENTS.presenceJoin, async (payload, ack?) => {
@@ -119,7 +149,11 @@ async function main() {
         if (typeof ack === "function") ack({ ok: false });
         return;
       }
-      const state = await joinPresence(redis, socket.id, parsed.data);
+      const join = {
+        ...parsed.data,
+        userId: parsed.data.userId ?? socket.data.userId ?? undefined,
+      };
+      const state = await joinPresence(redis, socket.id, join);
       if (parsed.data.cityId) socket.join(`city:${parsed.data.cityId}`);
       io.emit(SERVER_EVENTS.presenceUpdate, state);
       if (typeof ack === "function") ack({ ok: true, ...state });

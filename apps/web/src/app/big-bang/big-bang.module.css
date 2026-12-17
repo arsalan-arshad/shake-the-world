@@ -36,38 +36,26 @@
 
 .stage {
   position: relative;
-  height: 220px;
+  height: min(42vw, 320px);
+  min-height: 220px;
   margin-top: 0.5rem;
   overflow: hidden;
   border: 1px solid color-mix(in oklab, #f0e6d8 20%, transparent);
   background: #050508;
 }
 
-.planet {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3a8f6a, #0a2a4a 70%);
-  transition: transform 0.2s linear, opacity 0.3s ease;
+.canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.shard {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  background: #e8b44a;
-  opacity: 0.85;
-}
-
-.flash {
-  position: absolute;
-  inset: 0;
-  background: #fff8e8;
-  pointer-events: none;
+.stageFallback {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 176, 106, 0.2), transparent 55%),
+    #050508;
 }
 
 .btn {
