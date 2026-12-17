@@ -199,9 +199,6 @@ export async function createDailyRound(dayKey?: string) {
     .from(rounds)
     .where(eq(rounds.dayKey, timeline.dayKey))
     .limit(1);
-  if (existing[0]) {
-    return { round: existing[0], created: false as const, timeline };
-  }
 
   await ensureDemoApprovedTasks();
 
@@ -241,6 +238,27 @@ export async function createDailyRound(dayKey?: string) {
     taskIds = pool.map((t) => t.id);
   }
 
+  if (existing[0]) {
+    const optionRows = await db
+      .select({ id: roundOptions.id })
+      .from(roundOptions)
+      .where(eq(roundOptions.roundId, existing[0].id));
+    if (optionRows.length === 0) {
+      // Repair rounds inserted before options (e.g. boss/raid threw mid-create).
+      await db.insert(roundOptions).values(
+        taskIds.map((taskId, i) => ({
+          roundId: existing[0]!.id,
+          taskId,
+          sortOrder: i,
+        })),
+      );
+      console.log(
+        `[@stw/worker] repaired empty options for round ${existing[0].id}`,
+      );
+    }
+    return { round: existing[0], created: false as const, timeline };
+  }
+
   const [round] = await db
     .insert(rounds)
     .values({
@@ -254,20 +272,8 @@ export async function createDailyRound(dayKey?: string) {
 
   if (!round) throw new Error("Failed to insert round");
 
-  await ensureWeeklyBoss();
-
-  if (!mega) {
-    const injected = await maybeInjectRealWorldRaid(round.id, season.id);
-    if (injected) {
-      taskIds[taskIds.length - 1] = injected.taskId;
-    } else {
-      const dare = await maybeInjectWorldDare(round.id);
-      if (dare) {
-        taskIds[taskIds.length - 1] = dare.taskId;
-      }
-    }
-  }
-
+  // Insert options immediately so a later boss/raid failure cannot leave an
+  // option-less round that blocks future createDailyRound calls.
   await db.insert(roundOptions).values(
     taskIds.map((taskId, i) => ({
       roundId: round.id,
@@ -275,6 +281,45 @@ export async function createDailyRound(dayKey?: string) {
       sortOrder: i,
     })),
   );
+
+  try {
+    await ensureWeeklyBoss();
+
+    if (!mega) {
+      const injected = await maybeInjectRealWorldRaid(round.id, season.id);
+      if (injected) {
+        const last = CONFIG.rounds.optionsPerRound - 1;
+        await db
+          .update(roundOptions)
+          .set({ taskId: injected.taskId })
+          .where(
+            and(
+              eq(roundOptions.roundId, round.id),
+              eq(roundOptions.sortOrder, last),
+            ),
+          );
+      } else {
+        const dare = await maybeInjectWorldDare(round.id);
+        if (dare) {
+          const last = CONFIG.rounds.optionsPerRound - 1;
+          await db
+            .update(roundOptions)
+            .set({ taskId: dare.taskId })
+            .where(
+              and(
+                eq(roundOptions.roundId, round.id),
+                eq(roundOptions.sortOrder, last),
+              ),
+            );
+        }
+      }
+    }
+  } catch (err) {
+    console.error(
+      `[@stw/worker] post-create boss/raid hook failed round=${round.id}`,
+      err,
+    );
+  }
 
   return { round, created: true as const, timeline, mega };
 }
