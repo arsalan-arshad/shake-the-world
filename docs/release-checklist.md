@@ -18,9 +18,9 @@ Live targets (already attached on Railway):
 | --- | --- | --- |
 | `SCHEDULE_PRESET` | **worker** | `production` |
 
-**Currently `dev-fast` on Railway worker.** Leave `dev-fast` only for intentional compressed-day testing. Production days use UTC wall-clock in `CONFIG.schedule.production`.
+Leave `dev-fast` only for intentional compressed-day testing. Production days use UTC wall-clock in `CONFIG.schedule.production`.
 
-### Auth (web) — sign-in will stay limited until set
+### Auth (web) — email needs Resend + DB adapter (Node only)
 
 | Var | Service | Notes |
 | --- | --- | --- |
@@ -28,8 +28,11 @@ Live targets (already attached on Railway):
 | `AUTH_GOOGLE_SECRET` | web | Google OAuth client secret |
 | `AUTH_RESEND_KEY` | web | Resend API key for magic link |
 | `AUTH_EMAIL_FROM` | web | Already set (`noreply@stw.arsalandev.studio`) — verify domain in Resend |
+| `DATABASE_URL` | web | Required for Auth.js Resend (verification tokens via Drizzle adapter) |
 
 `AUTH_SECRET` / `NEXTAUTH_SECRET` / `AUTH_URL` are already set on web. Mirror `AUTH_SECRET` onto **realtime** so Socket JWT enforcement is hard-on (soft-open until then).
+
+Email (Resend) is wired only in the Node Auth.js config with a Drizzle adapter — not in Edge middleware config (avoids `MissingAdapter`).
 
 ### Web Push (optional until you want notifications)
 

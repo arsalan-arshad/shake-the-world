@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { CONFIG, resolveSchedulePreset } from "@stw/shared";
+import { CONFIG, resolveSchedulePreset, utcDayKeyFromDate } from "@stw/shared";
+import { waitForDatabase } from "./db.js";
 import { createRedisConnection } from "./redis.js";
 import { createQueues } from "./queues.js";
 import { startRoundWorker, startSchedulerWorker } from "./processor.js";
@@ -9,9 +10,72 @@ const port = Number(process.env.PORT ?? process.env.WORKER_PORT ?? CONFIG.ports.
 const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
 
 let redisOk = false;
+let dbOk = false;
 let queueDepth: number | null = null;
 
+/**
+ * BullMQ keeps failed jobs by id — a boot-time ETIMEDOUT would permanently
+ * block `create-round-boot` / `create-round-YYYY-MM-DD` until removed.
+ */
+async function requeueCreateRoundJobs(
+  rounds: ReturnType<typeof createQueues>["rounds"],
+) {
+  const today = utcDayKeyFromDate(new Date());
+  const tomorrow = utcDayKeyFromDate(
+    new Date(Date.now() + 24 * 60 * 60 * 1000),
+  );
+  const ids =
+    preset === "dev-fast"
+      ? [`create-round-boot-dev-fast`, `create-round-dev-fast-${today}`]
+      : [`create-round-boot`, `create-round-${today}`, `create-round-${tomorrow}`];
+
+  for (const id of ids) {
+    const existing = await rounds.getJob(id);
+    if (!existing) continue;
+    const state = await existing.getState();
+    if (state === "failed" || state === "completed") {
+      await existing.remove();
+      console.log(`[@stw/worker] removed ${state} job id=${id} for requeue`);
+    }
+  }
+
+  // Production: ensure tomorrow's round exists (23:00 create window / boot catch-up).
+  // Also ensure today's round if we're already in that UTC day (mid-day first launch).
+  const createOpts = {
+    attempts: 10,
+    backoff: { type: "exponential" as const, delay: 5_000 },
+    removeOnFail: 100,
+  };
+
+  if (preset === "production") {
+    await rounds.add(
+      "create-round",
+      { kind: "create-round", dayKey: today },
+      { jobId: `create-round-${today}`, delay: 3_000, ...createOpts },
+    );
+    await rounds.add(
+      "create-round",
+      { kind: "create-round", dayKey: tomorrow },
+      { jobId: `create-round-${tomorrow}`, delay: 5_000, ...createOpts },
+    );
+  } else {
+    await rounds.add(
+      "create-round",
+      { kind: "create-round" },
+      {
+        jobId: `create-round-boot-dev-fast`,
+        delay: 2_000,
+        ...createOpts,
+      },
+    );
+  }
+}
+
 async function main() {
+  // Postgres first — private Railway DNS can lag Redis/app boot.
+  await waitForDatabase();
+  dbOk = true;
+
   const connection = createRedisConnection();
   const { rounds, scheduler } = createQueues(connection);
   bindAftershockQueue(rounds);
@@ -19,23 +83,22 @@ async function main() {
   startRoundWorker(connection.duplicate(), rounds);
   startSchedulerWorker(connection.duplicate(), rounds);
 
-  // Bootstrap: ensure a round exists shortly after boot (idempotent job ids)
-  await rounds.add(
-    "ensure-demo-tasks",
-    { kind: "ensure-demo-tasks" },
-    { jobId: "ensure-demo-tasks-boot" },
-  );
-  await rounds.add(
-    "create-round",
-    { kind: "create-round" },
-    {
-      jobId:
-        preset === "dev-fast"
-          ? `create-round-boot-dev-fast`
-          : `create-round-boot`,
-      delay: 2_000,
-    },
-  );
+  {
+    const demo = await rounds.getJob("ensure-demo-tasks-boot");
+    if (demo) {
+      const state = await demo.getState();
+      if (state === "failed" || state === "completed") {
+        await demo.remove();
+      }
+    }
+    await rounds.add(
+      "ensure-demo-tasks",
+      { kind: "ensure-demo-tasks" },
+      { jobId: "ensure-demo-tasks-boot" },
+    );
+  }
+
+  await requeueCreateRoundJobs(rounds);
 
   // Production: daily tick at 23:00 UTC to create tomorrow's round
   if (preset === "production") {
@@ -75,6 +138,7 @@ async function main() {
           ok: true,
           service: "worker",
           redisOk,
+          dbOk,
           schedulePreset: preset,
           /** production required for live days — see docs/release-checklist.md */
           scheduleOk: preset === "production",
@@ -89,7 +153,7 @@ async function main() {
 
   server.listen(port, () => {
     console.log(
-      `[@stw/worker] listening on :${port} preset=${preset} redisOk=${redisOk}`,
+      `[@stw/worker] listening on :${port} preset=${preset} redisOk=${redisOk} dbOk=${dbOk}`,
     );
   });
 }
