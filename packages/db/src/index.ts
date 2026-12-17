@@ -1,5 +1,11 @@
 export * from "./schema";
-export { createDb, type Db } from "./client";
+export {
+  createDb,
+  resolveDatabaseUrl,
+  databaseHostForLogs,
+  type Db,
+  type CreateDbOptions,
+} from "./client";
 export {
   applyOrbDelta,
   creditOrbsOnce,

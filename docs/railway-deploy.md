@@ -34,11 +34,29 @@ Health: `/api/health` (web), `/health` (realtime). See [release-checklist.md](./
 
 **Production must use `production`.** A leftover `dev-fast` value will cycle rounds too fast for real players.
 
+## Postgres private networking (web + worker)
+
+All app services must reach Postgres on the **Railway private network** (not the public TCP proxy) unless you intentionally use `DATABASE_PUBLIC_URL` with the proxy enabled.
+
+| Var | Notes |
+| --- | --- |
+| `DATABASE_URL` | Prefer `${{Postgres.DATABASE_URL}}` or `${{Postgres.DATABASE_PRIVATE_URL}}` on **web** and **worker** |
+| `DATABASE_PRIVATE_URL` | Optional fallback the apps also read if `DATABASE_URL` is empty |
+
+**If worker logs `ETIMEDOUT` / `ECONNREFUSED` to `:5432` while web migrate succeeds:**
+
+1. Railway → project → **worker** → **Variables**: confirm `DATABASE_URL` is a **reference** to the Postgres plugin private URL (same pattern as web), not a pasted public host, not `localhost`.
+2. Railway → **Postgres** service → **Settings** → **Networking**: private network hostname should match what the URL uses (typically `*.railway.internal`).
+3. Do **not** point worker at `DATABASE_PUBLIC_URL` unless **TCP Proxy** is enabled on Postgres and you accept public exposure.
+4. Redeploy **worker** after fixing the variable (boot now waits for Postgres and re-queues failed `create-round-*` jobs).
+
+No secret values need to be pasted into chat — only confirm the variable is a Railway reference / private host.
+
 ## Phase 1 env (web)
 
 | Var | Notes |
 | --- | --- |
-| `DATABASE_URL` | Ref to Postgres private URL |
+| `DATABASE_URL` | Ref to Postgres private URL (see above) |
 | `REDIS_URL` | `redis://:${{Redis.REDIS_PASSWORD}}@${{Redis.RAILWAY_PRIVATE_DOMAIN}}:6379` (password-only AUTH; no `default` user) |
 | `AUTH_SECRET` | Prefer Auth.js v5 name (also keep `NEXTAUTH_SECRET`). Mirror the same value on **realtime** so Socket JWT verify works. |
 | `AUTH_URL` | Public web origin |
