@@ -31,9 +31,20 @@ export async function waitForDatabase(opts?: {
 }): Promise<void> {
   const attempts = opts?.attempts ?? 12;
   const delayMs = opts?.delayMs ?? 2_500;
+  const url = resolveDatabaseUrl();
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL is required (or DATABASE_PRIVATE_URL on Railway)",
+    );
+  }
+  console.log(
+    `[@stw/worker] waiting for postgres host=${databaseHostForLogs(url)}`,
+  );
+
   let lastErr: unknown;
   for (let i = 1; i <= attempts; i++) {
     try {
+      _db = null;
       const db = getDb();
       await db.execute(sql`select 1`);
       console.log(`[@stw/worker] postgres ready (attempt ${i}/${attempts})`);
@@ -44,7 +55,6 @@ export async function waitForDatabase(opts?: {
       console.warn(
         `[@stw/worker] postgres not ready attempt=${i}/${attempts}: ${msg}`,
       );
-      // Drop cached client so the next try opens a fresh TCP connection.
       _db = null;
       if (i < attempts) {
         await new Promise((r) => setTimeout(r, delayMs));

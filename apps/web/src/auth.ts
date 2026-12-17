@@ -6,13 +6,12 @@ import { eq } from "drizzle-orm";
 import {
   accounts,
   authenticators,
-  createDb,
-  resolveDatabaseUrl,
   sessions,
   users,
   verificationTokens,
 } from "@stw/db";
 import { getDb } from "@/lib/db";
+import { resolveDatabaseUrl } from "@stw/db";
 import { authConfig } from "./auth.config";
 import type { JWT } from "next-auth/jwt";
 
@@ -20,34 +19,147 @@ import type { JWT } from "next-auth/jwt";
 export type { JWT };
 
 /**
- * Build a real adapter object (not a Proxy). Auth.js wraps adapters with
- * `Object.keys(adapter).reduce(...)` — a Proxy with an empty target yields
- * zero methods and email sign-in throws → Configuration.
+ * Auth.js wraps adapters with `Object.keys(adapter).reduce(...)`.
+ * Build a plain object with own enumerable method keys that lazy-bind to
+ * DrizzleAdapter(getDb()) on first call — request-time env + shared DB pool.
  */
 function createDrizzleAuthAdapter(): Adapter | undefined {
-  // Bracket access avoids some bundlers inlining an empty build-time value.
-  const url = resolveDatabaseUrl();
-  if (!url) return undefined;
-  return DrizzleAdapter(createDb(url), {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
-    authenticatorsTable: authenticators,
-  }) as Adapter;
+  if (!resolveDatabaseUrl()) return undefined;
+
+  let real: Adapter | null = null;
+  const getReal = (): Adapter => {
+    if (!real) {
+      real = DrizzleAdapter(getDb(), {
+        usersTable: users,
+        accountsTable: accounts,
+        sessionsTable: sessions,
+        verificationTokensTable: verificationTokens,
+        authenticatorsTable: authenticators,
+      }) as Adapter;
+    }
+    return real;
+  };
+
+  // Own enumerable keys required — see @auth/core adapterErrorHandler.
+  const methodNames = [
+    "createUser",
+    "getUser",
+    "getUserByEmail",
+    "getUserByAccount",
+    "updateUser",
+    "deleteUser",
+    "linkAccount",
+    "unlinkAccount",
+    "createSession",
+    "getSessionAndUser",
+    "updateSession",
+    "deleteSession",
+    "createVerificationToken",
+    "useVerificationToken",
+    "getAccount",
+    "createAuthenticator",
+    "getAuthenticator",
+    "listAuthenticatorsByUserId",
+    "updateAuthenticatorCounter",
+  ] as const;
+
+  const shell = {} as Adapter;
+  for (const name of methodNames) {
+    Object.defineProperty(shell, name, {
+      enumerable: true,
+      configurable: true,
+      writable: true,
+      value: async (...args: never[]) => {
+        const adapter = getReal() as Record<string, unknown>;
+        const fn = adapter[name];
+        if (typeof fn !== "function") return undefined;
+        return (fn as (...a: never[]) => unknown).apply(adapter, args);
+      },
+    });
+  }
+  return shell;
 }
 
 const adapter = createDrizzleAuthAdapter();
 
-const emailProviders =
-  process.env["AUTH_RESEND_KEY"] && adapter
-    ? [
-        Resend({
-          apiKey: process.env["AUTH_RESEND_KEY"],
-          from: process.env["AUTH_EMAIL_FROM"] ?? "noreply@stw.arsalandev.studio",
-        }),
-      ]
-    : [];
+function buildEmailProviders() {
+  const apiKey = process.env["AUTH_RESEND_KEY"];
+  if (!apiKey || !adapter) return [];
+  const from =
+    process.env["AUTH_EMAIL_FROM"] ?? "noreply@stw.arsalandev.studio";
+  return [
+    Resend({
+      apiKey,
+      from,
+      async sendVerificationRequest(params) {
+        const { identifier: to, provider, url } = params;
+        const { host } = new URL(url);
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${provider.apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: provider.from ?? from,
+            to,
+            subject: `Sign in to ${host}`,
+            html: `
+              <body style="background:#0b0f14;color:#e8eef5;font-family:sans-serif;padding:24px">
+                <h1 style="font-size:18px">Shake the World</h1>
+                <p><a href="${url}" style="color:#7dd3fc">Sign in</a></p>
+                <p style="opacity:.7;font-size:12px">${host}</p>
+              </body>
+            `,
+            text: `Sign in to Shake the World (${host}): ${url}`,
+          }),
+        });
+        if (!res.ok) {
+          const body = await res.text();
+          console.error(
+            `[@stw/web] Resend send failed status=${res.status} body=${body.slice(0, 500)}`,
+          );
+          throw new Error(`Resend error ${res.status}: ${body.slice(0, 300)}`);
+        }
+      },
+    }),
+  ];
+}
+
+const emailProviders = buildEmailProviders();
+
+/** Ops probe — no secrets; used by /api/health. */
+export async function probeAuthAdapter(): Promise<{
+  hasAdapter: boolean;
+  adapterMethodCount: number;
+  getUserByEmailOk: boolean;
+  error?: string;
+}> {
+  if (!adapter) {
+    return {
+      hasAdapter: false,
+      adapterMethodCount: 0,
+      getUserByEmailOk: false,
+      error: "no_adapter",
+    };
+  }
+  const adapterMethodCount = Object.keys(adapter).length;
+  try {
+    await adapter.getUserByEmail?.("auth-probe@stw.invalid");
+    return {
+      hasAdapter: true,
+      adapterMethodCount,
+      getUserByEmailOk: true,
+    };
+  } catch (e) {
+    return {
+      hasAdapter: true,
+      adapterMethodCount,
+      getUserByEmailOk: false,
+      error: e instanceof Error ? e.message.slice(0, 200) : "unknown",
+    };
+  }
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -61,7 +173,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = (user as { role?: string }).role ?? "player";
       }
 
-      // Keep ageGateOk / role fresh from DB (Node runtime only).
       if (resolveDatabaseUrl() && token.id) {
         try {
           const db = getDb();
