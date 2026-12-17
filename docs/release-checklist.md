@@ -27,8 +27,10 @@ Leave `dev-fast` only for intentional compressed-day testing. Production days us
 | `AUTH_GOOGLE_ID` | web | Google OAuth client id |
 | `AUTH_GOOGLE_SECRET` | web | Google OAuth client secret |
 | `AUTH_RESEND_KEY` | web | Resend API key for magic link |
-| `AUTH_EMAIL_FROM` | web | Already set (`noreply@stw.arsalandev.studio`) — verify domain in Resend |
+| `AUTH_EMAIL_FROM` | web | Must match a **verified domain** in the Resend dashboard (e.g. `noreply@stw.arsalandev.studio`) |
 | `DATABASE_URL` | web | Required for Auth.js Resend (verification tokens via Drizzle adapter) |
+
+If `/api/health` shows `getUserByEmailOk: true` but magic-link sign-in still returns `Configuration`, the Auth.js adapter is fine — check **Resend → Domains** (DNS for `stw.arsalandev.studio`) and that `AUTH_EMAIL_FROM` uses that domain. No secret paste needed.
 
 `AUTH_SECRET` / `NEXTAUTH_SECRET` / `AUTH_URL` are already set on web. Mirror `AUTH_SECRET` onto **realtime** so Socket JWT enforcement is hard-on (soft-open until then).
 
