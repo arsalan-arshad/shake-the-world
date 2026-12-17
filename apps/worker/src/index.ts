@@ -20,6 +20,8 @@ const preset = resolveSchedulePreset(process.env.SCHEDULE_PRESET);
 let redisOk = false;
 let dbOk = false;
 let queueDepth: number | null = null;
+let bootRoundOk: boolean | null = null;
+let bootRoundError: string | null = null;
 
 /**
  * BullMQ keeps failed jobs by id — a boot-time ETIMEDOUT would permanently
@@ -105,9 +107,14 @@ async function bootstrapRoundsInline(
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    bootRoundOk = false;
+    bootRoundError = msg.slice(0, 300);
     console.error(`[@stw/worker] boot round create failed: ${msg}`);
     // Non-fatal — queue jobs / next deploy can retry.
+    return;
   }
+  bootRoundOk = true;
+  bootRoundError = null;
 }
 
 async function main() {
@@ -187,6 +194,8 @@ async function main() {
           /** production required for live days — see docs/release-checklist.md */
           scheduleOk: preset === "production",
           queueDepth,
+          bootRoundOk,
+          ...(bootRoundError ? { bootRoundError } : {}),
         }),
       );
       return;
