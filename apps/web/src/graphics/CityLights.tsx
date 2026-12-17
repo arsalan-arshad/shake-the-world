@@ -100,9 +100,9 @@ export function CityLights({ quality, paused, spinSelf = true }: Props) {
     CITY_MARKERS.forEach((city, i) => {
       latLngToVector3(city.lat, city.lng, 1.028, tmp);
       scratch.position.copy(tmp);
-      scratch.lookAt(0, 0, 0);
-      scratch.rotateY(Math.PI);
-      scratch.scale.setScalar(size * (city.slug === epicenterSlug ? 2.5 : 1.4));
+      /* Face outward so quads read from orbit (not edge-on). */
+      scratch.lookAt(tmp.x * 2, tmp.y * 2, tmp.z * 2);
+      scratch.scale.setScalar(size * (city.slug === epicenterSlug ? 2.8 : 1.6));
       scratch.updateMatrix();
       mesh.setMatrixAt(i, scratch.matrix);
     });
@@ -127,12 +127,11 @@ export function CityLights({ quality, paused, spinSelf = true }: Props) {
     CITY_MARKERS.forEach((city, i) => {
       latLngToVector3(city.lat, city.lng, 1.028, tmp);
       scratch.position.copy(tmp);
-      scratch.lookAt(0, 0, 0);
-      scratch.rotateY(Math.PI);
+      scratch.lookAt(tmp.x * 2, tmp.y * 2, tmp.z * 2);
       const isEpicenter = city.slug === epicenterSlug;
       const pulse = 0.78 + 0.22 * Math.sin(t * 2.4 + i * 1.7);
       const boost = isEpicenter ? 1.4 + qEnv * 1.2 : 1;
-      scratch.scale.setScalar(size * (isEpicenter ? 2.6 : 1.4) * pulse * boost);
+      scratch.scale.setScalar(size * (isEpicenter ? 2.8 : 1.6) * pulse * boost);
       scratch.updateMatrix();
       mesh.setMatrixAt(i, scratch.matrix);
 

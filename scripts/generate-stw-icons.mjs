@@ -222,7 +222,8 @@ writePng(join(iconsDir, "icon-512.png"), 512);
 writePng(join(iconsDir, "icon-192-maskable.png"), 192, { maskable: true });
 writePng(join(iconsDir, "icon-512-maskable.png"), 512, { maskable: true });
 writePng(join(appDir, "icon.png"), 32);
-writePng(join(appDir, "apple-icon.png"), 180);
+/* Apple touch icons prefer opaque backgrounds. */
+writePng(join(appDir, "apple-icon.png"), 180, { maskable: true });
 
 const ico = encodeIco([
   { size: 16, png: encodePng(16, 16, drawIcon(16)) },
