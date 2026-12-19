@@ -4,6 +4,29 @@ import { RealtimeStatus } from "@/components/RealtimeStatus";
 import { WorldView } from "@/graphics";
 import styles from "./page.module.css";
 
+const PLAY = [
+  { href: "/shake", label: "Shake Hour" },
+  { href: "/reveal", label: "Reveal" },
+  { href: "/history", label: "History" },
+  { href: "/leaderboards", label: "Leaderboards" },
+  { href: "/season", label: "Season" },
+  { href: "/spotlight", label: "Spotlight" },
+] as const;
+
+const MORE = [
+  { href: "/aftershocks", label: "Aftershocks" },
+  { href: "/profile", label: "Profile" },
+  { href: "/orbs", label: "Orbs" },
+  { href: "/friends", label: "Friends" },
+  { href: "/propose", label: "Propose" },
+  { href: "/raid", label: "Unfollow Raid" },
+  { href: "/boss", label: "Algorithm" },
+  { href: "/inventory", label: "Inventory" },
+  { href: "/big-bang", label: "Mega Shake" },
+  { href: "/relics", label: "Relics" },
+  { href: "/settings", label: "Settings" },
+] as const;
+
 export default function Home() {
   return (
     <main className={styles.world}>
@@ -27,78 +50,29 @@ export default function Home() {
           <Link className={styles.secondary} href="/sign-in">
             Sign in
           </Link>
-          <Link className={styles.secondary} href="/shake">
-            Shake Hour
-          </Link>
-          <Link className={styles.secondary} href="/reveal">
-            Reveal
-          </Link>
-          <Link className={styles.secondary} href="/history">
-            History
-          </Link>
-          <Link className={styles.secondary} href="/leaderboards">
-            Leaderboards
-          </Link>
-          <Link className={styles.secondary} href="/aftershocks">
-            Aftershocks
-          </Link>
-          <Link className={styles.secondary} href="/spotlight">
-            Spotlight
-          </Link>
-          <Link className={styles.secondary} href="/season">
-            Season
-          </Link>
-          <Link className={styles.secondary} href="/profile">
-            Profile
-          </Link>
-          <Link className={styles.secondary} href="/orbs">
-            Orbs
-          </Link>
-          <Link className={styles.secondary} href="/friends">
-            Friends
-          </Link>
-          <Link className={styles.secondary} href="/propose">
-            Propose
-          </Link>
-          <Link className={styles.secondary} href="/raid">
-            Unfollow Raid
-          </Link>
-          <Link className={styles.secondary} href="/boss">
-            Algorithm
-          </Link>
-          <Link className={styles.secondary} href="/inventory">
-            Inventory
-          </Link>
-          <Link className={styles.secondary} href="/big-bang">
-            Mega Shake
-          </Link>
-          <Link className={styles.secondary} href="/relics">
-            Relics
-          </Link>
-          <Link className={styles.secondary} href="/settings">
-            Settings
-          </Link>
-          <Link className={styles.secondary} href="/rules">
-            Rules
-          </Link>
-          <Link className={styles.secondary} href="/terms">
-            Terms
-          </Link>
-          <Link className={styles.secondary} href="/privacy">
-            Privacy
-          </Link>
-          <Link className={styles.secondary} href="/admin">
-            Admin
-          </Link>
-          <a
-            className={styles.secondary}
-            href="https://github.com/arsalan-arshad/shake-the-world"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub
-          </a>
         </div>
+        <nav className={styles.playNav} aria-label="Play">
+          {PLAY.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <details className={styles.more}>
+          <summary>More</summary>
+          <nav className={styles.moreNav} aria-label="More pages">
+            {MORE.map((item) => (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </details>
+        <nav className={styles.legal} aria-label="Legal">
+          <Link href="/rules">Rules</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/privacy">Privacy</Link>
+        </nav>
       </div>
       <div className={styles.realtime}>
         <RealtimeStatus />

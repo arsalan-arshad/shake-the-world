@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { roundOptions, rounds, tasks, votes } from "@stw/db";
-import { CONFIG } from "@stw/shared";
+import { CONFIG, pickCurrentRound } from "@stw/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +12,11 @@ export async function GET() {
   const serverTime = Date.now();
   const session = await auth();
 
-  const [active] = await db
+  const openRounds = await db
     .select()
     .from(rounds)
-    .where(ne(rounds.status, "settled"))
-    .orderBy(desc(rounds.scheduledAt))
-    .limit(1);
+    .where(ne(rounds.status, "settled"));
+  const active = pickCurrentRound(openRounds);
 
   if (!active) {
     return NextResponse.json({

@@ -4,6 +4,7 @@ import { proofs } from "@stw/db";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { createProofDownloadUrl } from "@/lib/s3";
+import { isUuid } from "@stw/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ export async function GET(
   }
 
   const { id } = await ctx.params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  }
   const db = getDb();
   const [proof] = await db.select().from(proofs).where(eq(proofs.id, id)).limit(1);
   if (!proof) {

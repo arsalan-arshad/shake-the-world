@@ -58,14 +58,22 @@ export function SpotlightClient() {
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const refresh = useCallback(async () => {
-    const [spotRes, orbRes] = await Promise.all([
+    const [spotRes, sessionRes] = await Promise.all([
       fetch("/api/spotlight"),
-      fetch("/api/me/orbs"),
+      fetch("/api/auth/session"),
     ]);
     if (spotRes.ok) setData(await spotRes.json());
-    if (orbRes.ok) {
-      const o = await orbRes.json();
-      setBalance(o.balance ?? null);
+    const session = sessionRes.ok
+      ? ((await sessionRes.json()) as { user?: unknown })
+      : null;
+    if (session?.user) {
+      const orbRes = await fetch("/api/me/orbs");
+      if (orbRes.ok) {
+        const o = await orbRes.json();
+        setBalance(o.balance ?? null);
+      }
+    } else {
+      setBalance(null);
     }
   }, []);
 

@@ -10,6 +10,7 @@ import { auth } from "@/auth";
 import { requireAgeGate } from "@/lib/age-gate";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getDb } from "@/lib/db";
+import { invalidRoundIdResponse } from "@/lib/round-id";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export async function POST(
   if (limited) return limited;
 
   const { id: roundId } = await ctx.params;
+  const invalid = invalidRoundIdResponse(roundId);
+  if (invalid) return invalid;
   const body = SwingInputSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });

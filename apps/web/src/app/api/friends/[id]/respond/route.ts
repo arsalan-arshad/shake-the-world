@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { FriendRespondSchema } from "@stw/shared";
+import { FriendRespondSchema, isUuid } from "@stw/shared";
 import { friends } from "@stw/db";
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -20,6 +20,9 @@ export async function POST(
   if (limited) return limited;
 
   const { id } = await ctx.params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  }
   const body = FriendRespondSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });

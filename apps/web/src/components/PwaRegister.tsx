@@ -35,8 +35,9 @@ export function PwaRegister() {
       style={{
         position: "fixed",
         zIndex: 40,
+        top: "1rem",
         right: "1rem",
-        bottom: "1rem",
+        left: "auto",
         maxWidth: "16rem",
         padding: "0.85rem 1rem",
         background: "color-mix(in oklab, #071018 92%, transparent)",

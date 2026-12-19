@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
+import { contentSecurityPolicy } from "./src/lib/csp";
 
 const revision = process.env.RAILWAY_GIT_COMMIT_SHA ?? crypto.randomUUID();
 
@@ -31,11 +32,16 @@ const securityHeaders = [
     key: "Cross-Origin-Opener-Policy",
     value: "same-origin",
   },
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy(),
+  },
 ];
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@stw/shared", "@stw/db", "three"],
   output: "standalone",
+  poweredByHeader: false,
   serverExternalPackages: ["postgres", "ioredis"],
   // Allow Railway to set POSTHOG_KEY / SENTRY_DSN without NEXT_PUBLIC_ prefix.
   env: {
@@ -53,6 +59,19 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+          {
+            key: "Service-Worker-Allowed",
+            value: "/",
+          },
+        ],
       },
     ];
   },

@@ -92,8 +92,18 @@ export function useQuakeFx(opts?: {
           if (!hasFxRef.current) setStatus("error");
           return;
         }
-        const data = (await res.json()) as { fx?: QuakeFxPayload };
+        const data = (await res.json()) as {
+          fx?: QuakeFxPayload | null;
+          message?: string;
+        };
         if (!cancelled && data.fx) apply(data.fx, "api");
+        else if (!cancelled && !hasFxRef.current) {
+          setStatus("empty");
+          setEmptyMessage(
+            data.message ??
+              "No revealed shake yet — vote and Shake Hour must finish first.",
+          );
+        }
       } catch {
         if (!cancelled && !hasFxRef.current) setStatus("error");
       }
