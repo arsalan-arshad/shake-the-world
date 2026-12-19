@@ -25,15 +25,47 @@ import { captureRealtimeFatal, initRealtimeSentry } from "./sentry.js";
 const port = Number(
   process.env.PORT ?? process.env.REALTIME_PORT ?? CONFIG.ports.realtime,
 );
-const corsOrigin = (
-  process.env.REALTIME_CORS_ORIGIN ??
-  process.env.AUTH_URL ??
-  process.env.NEXTAUTH_URL ??
-  `http://localhost:${CONFIG.ports.web}`
-)
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean);
+const LOCAL_WEB_ORIGINS = [
+  `http://localhost:${CONFIG.ports.web}`,
+  `http://127.0.0.1:${CONFIG.ports.web}`,
+];
+const PRODUCTION_WEB_ORIGIN = `https://${CONFIG.domains.web}`;
+
+function allowedOrigins(): string[] {
+  const fromEnv = (
+    process.env.REALTIME_CORS_ORIGIN ??
+    process.env.AUTH_URL ??
+    process.env.NEXTAUTH_URL ??
+    ""
+  )
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const origins = new Set<string>([PRODUCTION_WEB_ORIGIN, ...LOCAL_WEB_ORIGINS]);
+  for (const origin of fromEnv) {
+    if (origin.startsWith("http://") || origin.startsWith("https://")) {
+      origins.add(origin);
+    }
+  }
+  return [...origins];
+}
+
+const corsOrigin = allowedOrigins();
+
+function applySecurityHeaders(res: {
+  setHeader: (name: string, value: string) => void;
+}) {
+  res.setHeader(
+    "Strict-Transport-Security",
+    "max-age=63072000; includeSubDomains; preload",
+  );
+  res.setHeader("X-Content-Type-Options", "nosniff");
+}
+
+function originAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  return corsOrigin.includes(origin);
+}
 
 async function main() {
   initRealtimeSentry();
@@ -45,6 +77,7 @@ async function main() {
   await redis.ping();
 
   const httpServer = createServer(async (req, res) => {
+    applySecurityHeaders(res);
     if (req.url === "/health") {
       let redisOk = false;
       try {
@@ -68,10 +101,29 @@ async function main() {
     res.end();
   });
 
+  httpServer.prependListener("request", (_req, res) => {
+    applySecurityHeaders(res);
+  });
+
   const io = new Server(httpServer, {
     cors: { origin: corsOrigin, methods: ["GET", "POST"] },
     path: "/socket.io",
     transports: ["websocket", "polling"],
+    allowRequest: (req, callback) => {
+      const origin = req.headers.origin;
+      callback(null, originAllowed(typeof origin === "string" ? origin : undefined));
+    },
+  });
+
+  io.engine.on("initial_headers", (headers: Record<string, string>) => {
+    headers["Strict-Transport-Security"] =
+      "max-age=63072000; includeSubDomains; preload";
+    headers["X-Content-Type-Options"] = "nosniff";
+  });
+  io.engine.on("headers", (headers: Record<string, string>) => {
+    headers["Strict-Transport-Security"] =
+      "max-age=63072000; includeSubDomains; preload";
+    headers["X-Content-Type-Options"] = "nosniff";
   });
 
   io.adapter(createAdapter(pubClient, subClient));

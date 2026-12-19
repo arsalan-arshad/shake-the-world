@@ -34,6 +34,18 @@ export async function GET(req: Request, ctx: Ctx) {
   }
 
   if (!round) {
+    // Latest is polled by the home planet + reveal page. 200 keeps the
+    // browser console quiet when no shake has been revealed yet.
+    if (wantLatest) {
+      return NextResponse.json({
+        serverTime: Date.now(),
+        round: null,
+        fx: null,
+        realWorld: null,
+        message:
+          "No revealed shake yet — vote and Shake Hour must finish first.",
+      });
+    }
     return NextResponse.json(
       {
         error: "round_not_found",

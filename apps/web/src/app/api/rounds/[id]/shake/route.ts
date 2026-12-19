@@ -9,6 +9,7 @@ import { getDb } from "@/lib/db";
 import { proofs, raidRounds, realWorldTargets, tasks } from "@stw/db";
 import { and, eq, sql } from "drizzle-orm";
 import { getUserTeam, isRealWorldRaidEnabled } from "@/lib/real-world";
+import { invalidRoundIdResponse } from "@/lib/round-id";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ export async function GET(
   ctx: { params: Promise<{ id: string }> },
 ) {
   const { id } = await ctx.params;
+  const invalid = invalidRoundIdResponse(id);
+  if (invalid) return invalid;
   const session = await auth();
   const round = await getActiveShakeRound(id);
   if (!round) {

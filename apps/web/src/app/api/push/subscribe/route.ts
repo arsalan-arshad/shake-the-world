@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { pushSubscriptions } from "@stw/db";
 import { auth } from "@/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -34,6 +34,15 @@ export async function POST(req: Request) {
   }
 
   const db = getDb();
+  const [existing] = await db
+    .select({ userId: pushSubscriptions.userId })
+    .from(pushSubscriptions)
+    .where(eq(pushSubscriptions.endpoint, endpoint))
+    .limit(1);
+  if (existing && existing.userId !== session.user.id) {
+    return Response.json({ error: "subscription_owned" }, { status: 409 });
+  }
+
   await db
     .insert(pushSubscriptions)
     .values({
@@ -45,7 +54,6 @@ export async function POST(req: Request) {
     .onConflictDoUpdate({
       target: pushSubscriptions.endpoint,
       set: {
-        userId: session.user.id,
         p256dh,
         auth: authKey,
       },
@@ -71,7 +79,12 @@ export async function DELETE(req: Request) {
   if (endpoint) {
     await db
       .delete(pushSubscriptions)
-      .where(eq(pushSubscriptions.endpoint, endpoint));
+      .where(
+        and(
+          eq(pushSubscriptions.endpoint, endpoint),
+          eq(pushSubscriptions.userId, session.user.id),
+        ),
+      );
   } else {
     await db
       .delete(pushSubscriptions)

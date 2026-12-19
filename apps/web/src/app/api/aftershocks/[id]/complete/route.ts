@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { requireAgeGate } from "@/lib/age-gate";
 import { completeAftershock } from "@/lib/aftershock-service";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { isUuid } from "@stw/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,9 @@ export async function POST(
   if (limited) return limited;
 
   const { id } = await ctx.params;
+  if (!isUuid(id)) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  }
   const body = await req.json().catch(() => ({}));
   const result = await completeAftershock({
     aftershockId: id,

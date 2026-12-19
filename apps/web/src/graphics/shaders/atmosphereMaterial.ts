@@ -23,9 +23,10 @@ varying vec3 vWorldPos;
 
 void main() {
   vec3 viewDir = normalize(cameraPosition - vWorldPos);
-  float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.4);
-  /* Outer limb brighter; keep center mostly clear. */
-  float rim = smoothstep(0.15, 0.95, fresnel);
+  /* BackSide shell: abs() keeps the limb bright and the disc center clear. */
+  float ndv = abs(dot(normalize(vNormal), viewDir));
+  float rim = pow(1.0 - ndv, 3.6);
+  rim *= smoothstep(0.02, 0.28, rim);
   vec3 cool = mix(uRimCool, uRimHot, 0.35);
   vec3 col = mix(cool, uRimHot, uFlare);
   float alpha = rim * (uIntensity + uFlare * 0.55);

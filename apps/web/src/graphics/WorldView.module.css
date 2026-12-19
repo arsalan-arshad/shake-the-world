@@ -72,6 +72,10 @@
 @media (max-width: 640px) {
   .hud {
     left: clamp(0.75rem, 2vw, 1.25rem);
+    right: clamp(0.75rem, 2vw, 1.25rem);
+    bottom: clamp(0.65rem, 2vw, 0.9rem);
+    max-width: none;
+    z-index: 30;
   }
 
   .hint {

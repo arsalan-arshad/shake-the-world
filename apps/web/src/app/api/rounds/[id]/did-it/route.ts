@@ -4,6 +4,7 @@ import { requireAgeGate } from "@/lib/age-gate";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { DidItInputSchema } from "@stw/shared";
 import { markDidIt, ProofError } from "@/lib/proof-service";
+import { invalidRoundIdResponse } from "@/lib/round-id";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export async function POST(
   if (limited) return limited;
 
   const { id } = await ctx.params;
+  const invalid = invalidRoundIdResponse(id);
+  if (invalid) return invalid;
   const body = DidItInputSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });

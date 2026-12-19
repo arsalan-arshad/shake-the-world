@@ -3,6 +3,7 @@ import {
   CONFIG,
   effectiveTrustWeight,
   isNearDuplicatePhash,
+  isUuid,
   type ProofKind,
   type ProofSubmit,
 } from "@stw/shared";
@@ -23,6 +24,7 @@ import { ensureActiveSeason } from "@/lib/season";
 export async function getActiveShakeRound(roundId?: string) {
   const db = getDb();
   if (roundId) {
+    if (!isUuid(roundId)) return null;
     const [r] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
     return r ?? null;
   }

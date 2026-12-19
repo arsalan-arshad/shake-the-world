@@ -35,7 +35,7 @@ export const QUALITY_SETTINGS: Record<QualityTier, QualitySettings> = {
   low: {
     dpr: 1,
     planetSegments: 48,
-    atmosphere: true,
+    atmosphere: false,
     bloom: false,
     noise: false,
     cityPointSize: 0.06,

@@ -4,6 +4,7 @@ import {
   CONFIG,
   RaidActSchema,
   raidActAllowedForTeam,
+  isUuid,
   type Team,
 } from "@stw/shared";
 import {
@@ -46,6 +47,9 @@ export async function POST(
   }
 
   const { id: raidId } = await ctx.params;
+  if (!isUuid(raidId)) {
+    return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  }
   const body = RaidActSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });

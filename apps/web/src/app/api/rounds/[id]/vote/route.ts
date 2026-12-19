@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { creditFameOnce, creditOrbsOnce, roundOptions, rounds, votes } from "@stw/db";
 import { CONFIG, VoteInputSchema } from "@stw/shared";
 import { ensureActiveSeason } from "@/lib/season";
+import { invalidRoundIdResponse } from "@/lib/round-id";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ export async function POST(
   if (limited) return limited;
 
   const { id: roundId } = await ctx.params;
+  const invalid = invalidRoundIdResponse(roundId);
+  if (invalid) return invalid;
   const body = VoteInputSchema.safeParse(await req.json().catch(() => ({})));
   if (!body.success) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });

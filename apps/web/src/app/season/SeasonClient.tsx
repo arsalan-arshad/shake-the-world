@@ -41,17 +41,27 @@ export function SeasonClient() {
   const [raid, setRaid] = useState<RaidPayload["raid"]>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
     const [sRes, rRes] = await Promise.all([
       fetch("/api/season"),
       fetch("/api/raids"),
     ]);
-    if (sRes.ok) setData(await sRes.json());
+    if (sRes.ok) {
+      const body = (await sRes.json()) as SeasonPayload & {
+        season?: SeasonPayload["season"] | null;
+      };
+      setData(body.season ? (body as SeasonPayload) : null);
+      setError(null);
+    } else {
+      setError("Could not load the season.");
+    }
     if (rRes.ok) {
       const body = await rRes.json();
       setRaid(body.raid ?? null);
     }
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -123,18 +133,21 @@ export function SeasonClient() {
   const heroFame = data?.teams.hero.fame ?? 0;
   const villainFame = data?.teams.villain.fame ?? 0;
   const fameTotal = Math.max(1, heroFame + villainFame);
+  const seasonLine = !loaded
+    ? "Loading season…"
+    : data?.season
+      ? `${data.season.status}${
+          data.season.endsAt
+            ? ` · ends ${new Date(data.season.endsAt).toLocaleDateString()}`
+            : ""
+        }. Pick a side for the season. Fame is append-only.`
+      : "No season is running right now. Check back when the next Heroes vs Villains season opens.";
 
   return (
     <div className={styles.wrap}>
       <p className={styles.kicker}>Heroes vs Villains</p>
       <h1 className={styles.title}>{data?.season.name ?? "Season"}</h1>
-      <p className={styles.sub}>
-        {data?.season.status ?? "…"}
-        {data?.season.endsAt
-          ? ` · ends ${new Date(data.season.endsAt).toLocaleDateString()}`
-          : ""}
-        . Pick a side for the season. Fame is append-only.
-      </p>
+      <p className={styles.sub}>{seasonLine}</p>
 
       {error ? <p className={styles.error}>{error}</p> : null}
       {info ? <p className={styles.meta}>{info}</p> : null}
@@ -160,7 +173,7 @@ export function SeasonClient() {
         </div>
       </div>
 
-      {!data?.me ? (
+      {data?.season && !data.me ? (
         <div className={styles.actions}>
           <button type="button" className={styles.btn} onClick={() => void join("hero")}>
             Join Heroes
@@ -173,12 +186,13 @@ export function SeasonClient() {
             Join Villains
           </button>
         </div>
-      ) : (
+      ) : null}
+      {data?.me ? (
         <p className={styles.meta}>
           You are a <strong>{data.me.team}</strong> · season fame {data.me.fame} ·
           lifetime {data.me.userFame}
         </p>
-      )}
+      ) : null}
 
       <section>
         <h2 className={styles.title} style={{ fontSize: "1.35rem" }}>
