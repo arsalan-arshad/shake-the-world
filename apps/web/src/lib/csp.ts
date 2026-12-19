@@ -1,4 +1,4 @@
-/** Browser CSP for Next.js, R3F/three, Sentry, PostHog, and Socket.io. */
+/** Browser CSP for Next.js, R3F/three, Sentry, PostHog, Socket.io, and Cloudflare Web Analytics. */
 export function contentSecurityPolicy(): string {
   const realtimeHttp = [
     "https://ws.arsalandev.studio",
@@ -24,6 +24,10 @@ export function contentSecurityPolicy(): string {
     "https://eu.i.posthog.com",
     "https://eu-assets.i.posthog.com",
   ];
+  const cloudflareInsights = [
+    "https://static.cloudflareinsights.com",
+    "https://cloudflareinsights.com",
+  ];
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -37,6 +41,7 @@ export function contentSecurityPolicy(): string {
       "'unsafe-eval'",
       ...sentry,
       ...posthog,
+      ...cloudflareInsights,
     ],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
@@ -47,6 +52,7 @@ export function contentSecurityPolicy(): string {
       ...realtimeWs,
       ...sentry,
       ...posthog,
+      ...cloudflareInsights,
       "https:",
     ],
     "worker-src": ["'self'", "blob:"],
